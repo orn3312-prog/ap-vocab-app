@@ -1,7 +1,7 @@
 {
-  "recordsIn": 6586,
-  "recordsOut": 6377,
-  "duplicatesMerged": 209,
+  "recordsIn": 10534,
+  "recordsOut": 10293,
+  "duplicatesMerged": 241,
   "conflicts": [
     {
       "key": {
@@ -6784,6 +6784,938 @@
     },
     {
       "key": {
+        "term": "shock wave",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "음속을 넘는 비행체가 공기에 만드는 급격한 압력·밀도 변화의 파면",
+          "충격파 ( 음속 부근에서 형성되는 압력 급변 경계 )"
+        ],
+        "enDefinition": [
+          "An extremely thin region of abrupt pressure, temperature, and density change formed when an object travels faster than sound.",
+          "A thin region of abrupt pressure, temperature, and density change formed when an object travels at or above the speed of sound."
+        ],
+        "exampleEn": [
+          "The sonic boom heard on the ground was produced by the shock wave trailing the supersonic aircraft.",
+          "Aircraft in transonic flight experience shock waves over the wing causing drag rise."
+        ],
+        "exampleKo": [
+          "지상에서 들린 소닉 붐은 초음속 항공기 후미를 따라 뻗은 충격파가 만들었다.",
+          "천음속 비행 항공기는 주익 위 충격파로 항력 증가를 겪는다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:16",
+        "data/batches/general/general-wave3.jsonl:107"
+      ]
+    },
+    {
+      "key": {
+        "term": "teflon",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 77"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "기관 표시계통"
+        ],
+        "koMeaning": [
+          "플루오로카본 수지의 등록 상표로, 유압·공기압 실과 호스, 백업 링 제작에 쓰인다",
+          "테플론 ( 내화학성 불소 수지 )"
+        ],
+        "enDefinition": [
+          "The registered trade name for a fluorocarbon resin used to make hydraulic and pneumatic seals, hoses, and backup rings because of its low friction and chemical resistance.",
+          "A brand name for polytetrafluoroethylene, a slippery chemical-resistant plastic used for seals and tape."
+        ],
+        "exampleEn": [
+          "Backup rings made of Teflon were installed behind the O rings on the high-pressure actuator fitting.",
+          "Teflon tape seals pipe threads without adding fragments to the fluid system."
+        ],
+        "exampleKo": [
+          "고압 액추에이터 피팅의 오링 뒤쪽에 테플론으로 된 백업 링을 설치했다.",
+          "테플론 테이프가 유체 시스템에 파편을 더하지 않고 파나사산을 밀봉한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:19",
+        "data/batches/general/general-wave3.jsonl:226"
+      ]
+    },
+    {
+      "key": {
+        "term": "ductility",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "재료가 파단되지 않고 소성 변형되어 가늘게 뽑히는 성질",
+          "연성 ( 파단 없이 영구 변형되는 능력 )"
+        ],
+        "enDefinition": [
+          "The property of a material that allows it to be drawn into a thin section or stretched under tension without breaking.",
+          "The ability of a material to deform under tensile stress without fracture, such as bending or drawing into wire."
+        ],
+        "exampleEn": [
+          "Annealing increased the ductility of the wire so it could be bent around the pulley without cracking.",
+          "Aluminum alloys are chosen for ductility in formable skin panels."
+        ],
+        "exampleKo": [
+          "담금 처리는 와이어의 연신율을 높여, 풀리에 감을 때 균열 없이 구부릴 수 있게 했다.",
+          "알루미늄 합금은 성형 가능한 스킨 패널의 연성 때문에 선택된다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:25",
+        "data/batches/general/general-wave3.jsonl:142"
+      ]
+    },
+    {
+      "key": {
+        "term": "packing",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 29",
+          "ATA 77"
+        ],
+        "topic": [
+          "유압동력",
+          "기관 표시계통"
+        ],
+        "koMeaning": [
+          "상대 운동이 있는 두 부품 사이에 압축 가능한 재료를 넣어 새는 것을 막는 실링",
+          "패킹 ( 씰 역할을 하는 연약 재료 )"
+        ],
+        "enDefinition": [
+          "A seal made of compressible material placed between two parts, used where relative motion exists such as a rotating shaft or a moving control surface.",
+          "A compressible ring or lacing material packed into a gland to seal a moving or rotating shaft."
+        ],
+        "exampleEn": [
+          "The packing around the actuator rod was replaced with the correct material after fluid weeping appeared.",
+          "The packing around the valve stem is replaced when seepage appears."
+        ],
+        "exampleKo": [
+          "액체가 스며 나오기 시작하자 액추에이터 로드 둘레의 패킹을 올바른 소재로 바꾸었다.",
+          "밸브 스템 주위의 패킹은 누설이 보이면 교체한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:28",
+        "data/batches/general/general-wave3.jsonl:224"
+      ]
+    },
+    {
+      "key": {
+        "term": "enamel",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "바르면 매끄러운 경질 광택 피막을 이루는 도료로, 표식과 보호 도장에 쓰인다",
+          "에나멜 ( 유리질의 광택 도료 )"
+        ],
+        "enDefinition": [
+          "A finishing material, typically a paint that levels out to a hard glossy film, used for identification markings, placards, and protective coatings.",
+          "A hard, glossy paint with a glasslike finish used for identification markings and interior parts."
+        ],
+        "exampleEn": [
+          "The shop mixed enamel to match the original placard color before repainting the fire warning label.",
+          "Enamel paint is used for data plates and placards requiring durability."
+        ],
+        "exampleKo": [
+          "정비 공장은 화재 경고 라벨을 다시 도색하기 전에 원본 플랜카드 색에 맞춰 에나멜을 조합했다.",
+          "에나멜 도료는 내구성이 요구되는 데이터 플레이트와 플리커드에 사용된다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:32",
+        "data/batches/general/general-wave3.jsonl:148"
+      ]
+    },
+    {
+      "key": {
+        "term": "total air temperature",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 34",
+          "ATA 72"
+        ],
+        "topic": [
+          "항법",
+          "엔드 계기와 표시"
+        ],
+        "koMeaning": [
+          "이동 중인 공기를 정지시켰을 때 압축열로 상승하여 측정되는 온도",
+          "ram 상승과 표면 마찰 열이 반영된 대기 온도(TAT)"
+        ],
+        "enDefinition": [
+          "The temperature a column of moving air would reach if brought to rest, combining static air temperature with the heat of compression at speed.",
+          "The temperature of the airstream measured at the inlet, combining ambient air temperature with the heating effects of ram compression and probe recovery."
+        ],
+        "exampleEn": [
+          "At high cruise speed the total air temperature rose well above the outside air temperature on the gauge.",
+          "The mechanic recorded total air temperature during the calibration flight to verify the ice detector and TAT gauge agreed."
+        ],
+        "exampleKo": [
+          "고속 순항에서 전 공기온도는 게이지의 외기온도보다 훨씬 높게 상승했다.",
+          "정비사는 보정 비행 중 total air temperature를 기록하여 ice detector와 TAT 계기 값이 일치하는지 확인했다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:73",
+        "data/batches/powerplant/powerplant-wave3.jsonl:543"
+      ]
+    },
+    {
+      "key": {
+        "term": "hertz",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 00",
+          "ATA 24"
+        ],
+        "topic": [
+          "항공 일반·기초이론·법규",
+          "전기 전력"
+        ],
+        "koMeaning": [
+          "초당 1 사이클에 해당하는 주파수 단위로, 항전과 진동 계통에서 널리 쓰인다",
+          "헤르츠 ( Hz, 초당 주기 수의 단위 )"
+        ],
+        "enDefinition": [
+          "The unit of frequency equal to one cycle per second, named for Heinrich Hertz and used throughout avionics and vibration work.",
+          "The unit of frequency equal to one cycle per second, used to describe AC power and radio signals."
+        ],
+        "exampleEn": [
+          "The vibration analyzer displayed the blade passage frequency in hertz during the engine run-up.",
+          "Aircraft AC power systems commonly operate at 400 hertz."
+        ],
+        "exampleKo": [
+          "진동 분석기는 엔진 가속 중 블레이드 통과 주파수를 헤르츠로 표시했다.",
+          "항공기 교류 전원 시스템은 일반적으로 400헤르츠로 작동한다."
+        ],
+        "tier": [
+          "standard",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:76",
+        "data/batches/general/general-wave3.jsonl:65"
+      ]
+    },
+    {
+      "key": {
+        "term": "cathode ray tube",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 31",
+          "ATA 24"
+        ],
+        "topic": [
+          "표시·기록계",
+          "전기 전력"
+        ],
+        "koMeaning": [
+          "electron beam을 형광막에 주사하여 영상을 만드는 표시관, oscilloscope에 쓰인다",
+          "음극선관 ( CRT, 전자의 beam으로 표시하는 진공관 )"
+        ],
+        "enDefinition": [
+          "A vacuum display tube that draws an electron beam on a phosphor screen, used in oscilloscopes and video displays.",
+          "A vacuum tube in which an electron beam is deflected to draw a trace on a phosphor screen, the basis of older aircraft indicators."
+        ],
+        "exampleEn": [
+          "The technician tested the circuit with a cathode-ray tube oscilloscope to view the signal waveform.",
+          "Cathode ray tubes were replaced by liquid crystal displays in modern avionics."
+        ],
+        "exampleKo": [
+          "기술자는 신호 파형을 보기 위해 cathode-ray tube oscilloscope로 회로를 시험했다.",
+          "음극선관은 최신 항전장비에서 액정 표시기로 대체되었다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:96",
+        "data/batches/general/general-wave3.jsonl:51"
+      ]
+    },
+    {
+      "key": {
+        "term": "latent heat",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 21",
+          "ATA 00"
+        ],
+        "topic": [
+          "공조·가압",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "온도 변화 없이 물질이 상태가 변화할 때 흡수하거나 방출하는 열",
+          "잠열 ( 상태 변화에 사용하는 열 )"
+        ],
+        "enDefinition": [
+          "Heat absorbed or released by a material as it changes state, such as ice melting or water boiling, without any change in temperature.",
+          "The heat absorbed or released by a substance during a phase change without a temperature change."
+        ],
+        "exampleEn": [
+          "Latent heat explains why ice absorbs energy from the cargo hold as it melts without warming up.",
+          "Heat of vaporization is the latent heat absorbed when fuel evaporates."
+        ],
+        "exampleKo": [
+          "얼음이 녹을 때 열을 흡수해도 온도가상승하지 않는 이유는 잠열 때문이다.",
+          "기화열은 연료 증발 시 흡수되는 잠열이다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:103",
+        "data/batches/general/general-wave3.jsonl:100"
+      ]
+    },
+    {
+      "key": {
+        "term": "sensible heat",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 21",
+          "ATA 00"
+        ],
+        "topic": [
+          "공조·가압",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "물질의 물리적 상태는 바꾸지 않고 온도만 변화시키는 데 쓰이는 열",
+          "현열 ( 온도를 변화시키는 열 )"
+        ],
+        "enDefinition": [
+          "Heat added to or removed from a substance that changes its temperature while leaving its physical state, such as solid, liquid, or vapor, unchanged.",
+          "The heat that causes a change in temperature of a substance without changing its phase, measurable with a thermometer."
+        ],
+        "exampleEn": [
+          "The instructor explained that warming the oil in the tank adds sensible heat, raising temperature without turning it to vapor.",
+          "Heating the cylinder head raises its sensible heat until the coolant begins to boil."
+        ],
+        "exampleKo": [
+          "교관은 오일 탱크를 가열하는 것은 현열을 더하는 것으로, 상태를 증기로 바꾸지 않고 온도를 올린다고 설명했다.",
+          "실린더 헤더를 가열하면 냉각수가 비등하기 시작할 때까지 현열이 상승한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:216",
+        "data/batches/general/general-wave3.jsonl:101"
+      ]
+    },
+    {
+      "key": {
+        "term": "engine driven pump",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "기관",
+          "윤활계통"
+        ],
+        "koMeaning": [
+          "엔진의 accessory case에서 구동되는 펌프로, vacuum·유압·공기압 공급에 쓰인다",
+          "엔진 액세서리 구동축으로 돌아가며 오일, 연료, 유압 등을 공급하는 범용 펌프."
+        ],
+        "enDefinition": [
+          "A pump powered by the engine, typically through the accessory gearbox, that supplies vacuum, hydraulic pressure, or other fluid flow.",
+          "Any pump mounted on the engine and rotated by the accessory drive, supplying oil, fuel, or hydraulic pressure for engine systems."
+        ],
+        "exampleEn": [
+          "The engine-driven vacuum pump lost suction, so the mechanic checked its drive shaft and fittings.",
+          "The engine-driven pump for the hydraulic system was replaced, and the system was bled and pressure-checked."
+        ],
+        "exampleKo": [
+          "engine-driven vacuum pump의 suction이 감소하여, 정비사는 drive shaft와 fittings를 점검했다.",
+          "유압 계통의 엔진 구동 펌프를 교체한 후 계통을 블리딩하고 압력을 확인했습니다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:253",
+        "data/batches/powerplant/powerplant-wave3.jsonl:392"
+      ]
+    },
+    {
+      "key": {
+        "term": "engine instruments",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 72",
+          "ATA 77"
+        ],
+        "topic": [
+          "기관",
+          "엔드 계기와 표시"
+        ],
+        "koMeaning": [
+          "엔진의 작동 상태를 monitor하는 계기류",
+          "엔진의 회전수, 매니폴드 압력, 오일 온도 등을 표시하는 계기들의 총칭."
+        ],
+        "enDefinition": [
+          "The gauges and indicators in the cockpit that display engine operating parameters such as oil pressure, temperature, and rpm for the pilot to monitor.",
+          "The cockpit gauges and indicators that display engine parameters such as rpm, manifold pressure, oil temperature, and cylinder head temperature."
+        ],
+        "exampleEn": [
+          "The pilot was instructed to closely monitor the engine instruments during the ground run.",
+          "Engine instruments must be cross-checked during runup because one failed gauge can mask an emerging problem."
+        ],
+        "exampleKo": [
+          "조종사에게 지상 주행중 engine instruments를closely monitor하라는 지시가 있었다.",
+          "런업 중 엔진 계기는 교차 확인해야 하며, 고장난 계기 하나가 문제를 숨길 수 있습니다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:271",
+        "data/batches/powerplant/powerplant-wave3.jsonl:333"
+      ]
+    },
+    {
+      "key": {
+        "term": "bleed valve",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "기관 공기계통",
+          "엔드 공기계통과 흡기"
+        ],
+        "koMeaning": [
+          "리저버나 라인에 갇힌 공기를 빼내거나 초과 압력을 방출하는 밸브",
+          "압축공기를 방출하거나 제어하는 밸브"
+        ],
+        "enDefinition": [
+          "The valve that bleeds trapped air or excess pressure from a reservoir or pneumatic line, operated by hand or controlled automatically.",
+          "A valve that releases compressed air from a compressor or duct to control pressure, prevent surge, or supply air to pneumatic systems downstream."
+        ],
+        "exampleEn": [
+          "The technician opened the bleed valve on top of the reservoir to vent trapped air before servicing the system.",
+          "The bleed valve opened automatically during rapid deceleration to keep the compressor from surging."
+        ],
+        "exampleKo": [
+          "기술자는 계통 정비 전 리저버 상단의 블리드 밸브를 열어 갇힌 공기를 배출했다.",
+          "급감속 중 블리드 밸브가 자동으로 열려 컴프레서 서지가 발생하는 것을 막았다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:345",
+        "data/batches/powerplant/powerplant-wave3.jsonl:796"
+      ]
+    },
+    {
+      "key": {
+        "term": "freewheeling unit",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 61",
+          "ATA 72"
+        ],
+        "topic": [
+          "프로펠러",
+          "프로펠러 governor (속도 조절기)"
+        ],
+        "koMeaning": [
+          "엔진과 로터 사이를 연결하거나 차단하는 일방향 클러치로, 오토로테이션시 로터가 엔진을 역으로 구동하는 것을 막는다",
+          "엔진이 감속할 때 프로펠러가 엔진을 함께 구동하지 않도록 하는 일방향 클러치 장치"
+        ],
+        "enDefinition": [
+          "A one-way clutch between the engine and main rotor that lets the rotor turn faster than the engine, preventing a stopped engine from being dragged and allowing smooth engagement.",
+          "A one-way clutch arrangement within a propeller governor or drivetrain that permits the propeller to turn faster than the engine, preventing engine braking during descent with idle power."
+        ],
+        "exampleEn": [
+          "The freewheeling unit disengaged properly, so the rotor oversped freely during the autorotation descent.",
+          "During the power-off descent the freewheeling unit allowed the propeller to windmill freely while the engine slowed to idle."
+        ],
+        "exampleKo": [
+          "프리위일링 유닛이 제대로 차단되어, 오토로테이션 중 로터가 자유롭게 과속 회전했다.",
+          "출력 차단 하강 중 프리위일링 유닛 덕분에 엔진이 아이들로 감속하는 동안 프로펠러가 자유롭게 바람개비 회전할 수 있었다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:385",
+        "data/batches/powerplant/powerplant-wave3.jsonl:735"
+      ]
+    },
+    {
+      "key": {
+        "term": "not gate",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 23",
+          "ATA 24"
+        ],
+        "topic": [
+          "통신",
+          "전기 전력"
+        ],
+        "koMeaning": [
+          "입력과 정반대의 출력을 내는 기본 논리 회로로, 반전 게이트라 불린다",
+          "아님 게이트 ( 출력이 입력을 반전시키는 논리 게이트 )"
+        ],
+        "enDefinition": [
+          "A basic digital logic circuit that produces an output opposite to its input, turning a high signal low and a low signal high.",
+          "A digital logic gate that produces an output that is the opposite of its input."
+        ],
+        "exampleEn": [
+          "The technician verified the NOT gate in the digital trainer inverted its input correctly.",
+          "The NOT gate inverts the signal to drive the relay correctly."
+        ],
+        "exampleKo": [
+          "기술자는 디지털 트레이너에서 NOT 게이트가 입력을 올바르게 반전시키는지 확인했다.",
+          "아님 게이트가 신호를 반전시켜 릴레이를 올바르게 구동한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:415",
+        "data/batches/general/general-wave3.jsonl:361"
+      ]
+    },
+    {
+      "key": {
+        "term": "pressure controller",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 21",
+          "ATA 72"
+        ],
+        "topic": [
+          "공조·가압",
+          "연료제어"
+        ],
+        "koMeaning": [
+          "계통 압력이 규정 범위를 벗어나지 않도록 밸브를 제어하는 장치",
+          "유체나 공기의 압력을 설정값에 맞게 조절하는 제어 장치이다."
+        ],
+        "enDefinition": [
+          "A controller that senses system pressure and modulates a valve or compressor to keep it within the desired operating range.",
+          "A valve or servo assembly that senses and regulates fluid or air pressure to a selected value, maintaining proper operating pressure within the engine control system."
+        ],
+        "exampleEn": [
+          "The cabin pressure controller scheduled the outflow valve to hold the target altitude differential smoothly.",
+          "A faulty pressure controller in the fuel servo caused erratic manifold pressure, so it was replaced during the trouble-shooting."
+        ],
+        "exampleKo": [
+          "캐빈 압력 조절기는 목표 고도 차압을 매끄럽게 유지하도록 아웃플로 밸브를 스케줄링했다.",
+          "연료 서보의 압력 조절기 고장으로 흡기 압력이 불안정해져, 고장 진단 중 교체했다."
+        ],
+        "tier": [
+          "core",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:470",
+        "data/batches/powerplant/powerplant-wave3.jsonl:232"
+      ]
+    },
+    {
+      "key": {
+        "term": "nondestructive inspection",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 34"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항법"
+        ],
+        "koMeaning": [
+          "부품이나 구조를 해체하지 않은 채로 결함을 발견하는 검사 기법들의 총칭",
+          "비파괴 점검 ( 부품을 손상시키지 않는 점검 )"
+        ],
+        "enDefinition": [
+          "Inspection methods such as dye penetrant, eddy current, ultrasonic, and magnetic particle that evaluate a part or structure for flaws without cutting it apart or destroying its serviceability.",
+          "Testing methods that evaluate materials and assemblies without impairing their future service usefulness."
+        ],
+        "exampleEn": [
+          "Nondestructive inspection of the wing skin used eddy current to find subsurface corrosion without removing any fasteners.",
+          "Nondestructive inspection includes dye penetrant, eddy current, and ultrasonic methods."
+        ],
+        "exampleKo": [
+          "주익 스킨의 비파괴 검사는 체결부를 분리하지 않은 채 와전류로 표면 아래 부식을 찾아냈다.",
+          "비파괴 점검에는 침투, 와전류, 초음파 방법이 포함된다."
+        ],
+        "tier": [
+          "advanced",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:536",
+        "data/batches/general/general-wave3.jsonl:247"
+      ]
+    },
+    {
+      "key": {
+        "term": "wavelength",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 23",
+          "ATA 00"
+        ],
+        "topic": [
+          "통신",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "파면이 한 주기를 진행하며 이동하는 거리로, 주파수와 반비례한다",
+          "파장 ( 한 파동의 길이 )"
+        ],
+        "enDefinition": [
+          "The distance an electromagnetic wave travels during one complete cycle, inversely related to its frequency.",
+          "The distance between two consecutive identical points of a wave, such as crest to crest."
+        ],
+        "exampleEn": [
+          "The antenna length was trimmed to one quarter wavelength for the selected frequency.",
+          "Antenna length is designed as a fraction of the wavelength of the operating frequency."
+        ],
+        "exampleKo": [
+          "선택된 주파수에 맞춰 안테나 길이를 1/4 파장으로 조정했다.",
+          "안테나 길이는 작동 주파수의 파장의 분수로 설계된다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:846",
+        "data/batches/general/general-wave3.jsonl:108"
+      ]
+    },
+    {
+      "key": {
+        "term": "fueling",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 28",
+          "ATA 12"
+        ],
+        "topic": [
+          "연료",
+          "서비싱 (정비 서비스)"
+        ],
+        "koMeaning": [
+          "항공 연료를 기체 탱크에 이송하는 작업으로, 접지·본딩과 품질 점검을 통해 위험을 방지한다",
+          "연료 주입 ( 항공기에 연료를 공급하는 작업 )"
+        ],
+        "enDefinition": [
+          "The process of transferring aviation fuel into the aircraft tanks, performed with grounding, bonding, and quality checks to prevent hazards.",
+          "The operation of placing approved fuel into aircraft tanks using proper equipment, grounding, and contamination control procedures."
+        ],
+        "exampleEn": [
+          "Before fueling began, the mechanic bonded the aircraft to the fuel hydrant to prevent static discharge.",
+          "Fueling must be supervised, and the fueling panel must be checked for leaks afterward."
+        ],
+        "exampleKo": [
+          "급유 시작 전 정비사는 정전기 방지를 위해 항공기를 연료 하이드런트에 본딩했다.",
+          "연료 주입은 감독 하에 이루어져야 하며 주입 후 연료 패널의 누설을 점검해야 한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:875",
+        "data/batches/general/general-wave3.jsonl:32"
+      ]
+    },
+    {
+      "key": {
+        "term": "strainer",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 28",
+          "ATA 51"
+        ],
+        "topic": [
+          "연료",
+          "구조 표준 정비관행"
+        ],
+        "koMeaning": [
+          "유체 중의 고형 이물질을 걸러 펌프·밸브·노즐로 유입되는 것을 막는 거친 여과 스크린",
+          "스트레이너 ( 유체에서 고형물을 걸러내는 장치 )"
+        ],
+        "enDefinition": [
+          "A coarse filter screen that traps solid particles in a fluid before it reaches pumps, valves, or nozzles downstream.",
+          "A filtering device that removes solid particles from fuel, oil, or other fluid before it reaches a component."
+        ],
+        "exampleEn": [
+          "The pump strainer was found coated with sealant fragments after the tank work, so it was cleaned and the line flushed.",
+          "The strainer in the fuel line caught debris during the post-maintenance check."
+        ],
+        "exampleKo": [
+          "탱크 작업 후 펌프 스트레이너에 실런트 조각이 덮여 있는 것이 발견되어, 세정하고 라인을 세척했다.",
+          "스트레이너가 연료 라인에서 사후 점검 중 이물질을 걸러냈다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:877",
+        "data/batches/general/general-wave3.jsonl:211"
+      ]
+    },
+    {
+      "key": {
+        "term": "seal",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 77"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "기관 표시계통"
+        ],
+        "koMeaning": [
+          "두 표면 사이 또는 가동부 주변에 설치되어 유체나 기체의 누출을 막는 밀봉 부재",
+          "씰 ( 유체 누설을 막는 밀봉 요소 )"
+        ],
+        "enDefinition": [
+          "Placed between mating surfaces or around a moving part, a seal prevents leakage of fluid, gas, or pressure from a container or system.",
+          "A device or material that prevents leakage between moving or stationary surfaces in a fluid system."
+        ],
+        "exampleEn": [
+          "The bottle assembly failed its leak check, so the mechanic renewed the valve seal before reinstalling the fire extinguisher.",
+          "The seal around the rod prevents hydraulic fluid from leaking past the actuator."
+        ],
+        "exampleKo": [
+          "용기 조립이 누출 점검에서 부적합 판정되어, 정비사는 화재 소화기 재장착 전 밸브 실을 교체했다.",
+          "막대의 씰이 유압 유리가 액추에이터를 통과해 새는 것을 막는다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:898",
+        "data/batches/general/general-wave3.jsonl:223"
+      ]
+    },
+    {
+      "key": {
+        "term": "adhesion",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "한 물질이 다른 물질에 달라붙는 힘으로, 오염되면 도장이나 본딩이 떨어진다",
+          "부착력 ( 다른 물체 분자 간의 인력 )"
+        ],
+        "enDefinition": [
+          "The clinging of one material to another; paint and adhesive bonds fail when adhesion is poor due to contamination.",
+          "The force of attraction between molecules of different substances, such as paint bonding to metal."
+        ],
+        "exampleEn": [
+          "The topcoat peeled in sheets because of poor adhesion, and the surface was stripped and pretreated.",
+          "Primer improves adhesion of the topcoat to the aluminum surface."
+        ],
+        "exampleKo": [
+          "부족한 adhesion으로 상 도료층이 통째로 떨어졌으며, 표면을 제거하고 전처리했다.",
+          "프라이머가 알루미늄 표면에 상도 도료의 부착력을 높인다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:918",
+        "data/batches/general/general-wave3.jsonl:94"
+      ]
+    },
+    {
+      "key": {
+        "term": "varnish",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 79"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "오일 관리와 오일 분석"
+        ],
+        "koMeaning": [
+          "금속 표면에 발라 단단한 막을 형성하고 부식과 습기로부터 보호하는 보호도료",
+          "오일 산화물이 형성하는 얇은 막"
+        ],
+        "enDefinition": [
+          "A protective liquid coating that dries to a hard, resistant film on metal surfaces, guarding against corrosion and moisture such as battery acid.",
+          "A thin, hard deposit formed by oxidized oil that coats servo valves, bearings, and hydraulic components, causing sticking and wear if not removed by detergents or cleaning."
+        ],
+        "exampleEn": [
+          "The battery compartment was painted with an alkali resisting varnish after the acid contamination was cleaned up.",
+          "Oil analysis showed high varnish potential, so the shop recommended an engine oil system flush."
+        ],
+        "exampleKo": [
+          "산성 오염물을 청소한 뒤 배터리함은 알칼리 저항성 바니시로 도장했다.",
+          "오일 분석에서 바니시 잠재력이 높게 나타나 수리소는 엔진 오일 계통 세정을 권고했다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave4.jsonl:926",
+        "data/batches/powerplant/powerplant-wave3.jsonl:168"
+      ]
+    },
+    {
+      "key": {
         "term": "sb",
         "type": "acronym"
       },
@@ -7977,9 +8909,778 @@
         "data/batches/general/general-wave2.jsonl:487",
         "data/batches/powerplant/powerplant-wave2.jsonl:726"
       ]
+    },
+    {
+      "key": {
+        "term": "permanent magnet",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 51"
+        ],
+        "topic": [
+          "전기 전력",
+          "재료와 공정"
+        ],
+        "koMeaning": [
+          "영구 자석 ( 자기성을 오래 유지하는 자석 )",
+          "외부 여자 없이도 자기장을 유지하는 자석으로, 마그네토와 소형 발전기에 널리 쓰인다."
+        ],
+        "enDefinition": [
+          "A magnet made from hardened steel or special alloys that retains its magnetism without external power.",
+          "A magnet made of hardened steel or alnico that retains its magnetic field without external excitation, commonly used in magnetos and small generators."
+        ],
+        "exampleEn": [
+          "The permanent magnet in the tachometer generator produces a steady field.",
+          "The permanent magnet in the magneto was checked for strength, and a weakened one was replaced to restore proper timing."
+        ],
+        "exampleKo": [
+          "타코미터 발전기의 영구 자석이 일정 자기장을 발생한다.",
+          "마그네토의 영구 자석 세기를 확인했고, 약해진 자석을 교체하여 적절한 타이밍을 복원했다."
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:56",
+        "data/batches/powerplant/powerplant-wave3.jsonl:277"
+      ]
+    },
+    {
+      "key": {
+        "term": "electromagnet",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "전기 전력",
+          "전기와 발전기"
+        ],
+        "koMeaning": [
+          "전자기 ( 전류로 자기력을 발생시키는 자석 )",
+          "전류를 통과시킬 때 자기력이 발생하는 전자석."
+        ],
+        "enDefinition": [
+          "A coil-wound core that acts as a magnet only while current flows, used in relays, contactors, and solenoids.",
+          "A coil wound around an iron core that produces a magnetic field when current flows, used to actuate relays, starter solenoids, and other electrically controlled devices."
+        ],
+        "exampleEn": [
+          "The electromagnet in the starter solenoid engages the drive pinion.",
+          "The starter solenoid failed because its electromagnet coil was open, so the coil was replaced and the circuit retested."
+        ],
+        "exampleKo": [
+          "시동기 솔레노이드의 전자기가 드라이브 피니언을 물린다.",
+          "기동 솔레노이드는 전자석 코일이 단선되어 작동하지 않았고, 코일을 교체한 후 회로를 재시험했다."
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:57",
+        "data/batches/powerplant/powerplant-wave3.jsonl:435"
+      ]
+    },
+    {
+      "key": {
+        "term": "half wave rectifier",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "전기 전력",
+          "전기와 발전기"
+        ],
+        "koMeaning": [
+          "반파 정류기 ( 교류의 반쪽만 통과시키는 정류 회로 )",
+          "대전류를 맥류 직류로 바꾸는 반도체 소자로, 교류와 직류 중 반파형 전류만 통과시킨다"
+        ],
+        "enDefinition": [
+          "A rectifier circuit that conducts only during one half of the AC cycle, producing pulsating DC output.",
+          "A single-diode device that converts alternating current into pulsating direct current by allowing current to flow in only one direction, used in some aircraft generator and lighting circuits."
+        ],
+        "exampleEn": [
+          "A single diode forms the simplest half-wave rectifier in small charging systems.",
+          "The electrician tested the half-wave rectifier with an ohmmeter and replaced it when it showed high resistance in both directions."
+        ],
+        "exampleKo": [
+          "단일 다이오드가 소형 충전 시스템의 가장 간단한 반파 정류기를 형성한다.",
+          "전기 정비사는 저항 측정기로 반파 정류기를 시험하고, 두 방향 모두 저항이 높게 나오면 교체했다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:78",
+        "data/batches/powerplant/powerplant-wave3.jsonl:843"
+      ]
+    },
+    {
+      "key": {
+        "term": "nitriding",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "구조 표준 정비관행",
+          "재료와 공정"
+        ],
+        "koMeaning": [
+          "질화 처리 ( 표면에 질소를 침투시키는 열처리 )",
+          "표면에 질소를 침투시켜 경도와 내마멸성을 높이는 열처리 공정."
+        ],
+        "enDefinition": [
+          "A case-hardening process that diffuses nitrogen into the surface of steel to increase hardness and fatigue life.",
+          "A case-hardening process that diffuses nitrogen into the surface of steel parts such as crankshafts, producing a hard, wear- and corrosion-resistant layer."
+        ],
+        "exampleEn": [
+          "Nitriding extends the life of gears operating under heavy loads.",
+          "The crankshaft was sent for nitriding after inspection showed wear beyond limits on the bearing journals."
+        ],
+        "exampleKo": [
+          "질화 처리는 중부하로 작동하는 기어의 수명을 연장한다.",
+          "베어링 저널에 한계를 넘는 마모가 확인되어 크랭크축을 nitriding 처리로 보냈다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:123",
+        "data/batches/powerplant/powerplant-wave3.jsonl:454"
+      ]
+    },
+    {
+      "key": {
+        "term": "sand casting",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "구조 표준 정비관행",
+          "재료와 공정"
+        ],
+        "koMeaning": [
+          "모래 주조 ( 모래 틀에 용탕을 부어 만드는 주조법 )",
+          "다져진 모래형에 용융 금속을 부어 성형하는 주조 공정"
+        ],
+        "enDefinition": [
+          "A casting process in which molten metal is poured into a sand mold, used for low-volume rough parts.",
+          "A casting process in which metal is poured into a mold made of compacted sand, economical for one-off or low-volume complex shapes such as engine cases."
+        ],
+        "exampleEn": [
+          "Sand casting produces the rough housings later machined to final dimensions.",
+          "The rough intake manifold from sand casting was machined to final dimensions before installation."
+        ],
+        "exampleKo": [
+          "모래 주조는 이후 최종 치수로 가공되는 조립 하우징을 만든다.",
+          "모래 주조로 성형된 조형 흡기 매니폴드는 설치 전 최종 치수까지 가공됐다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:126",
+        "data/batches/powerplant/powerplant-wave3.jsonl:726"
+      ]
+    },
+    {
+      "key": {
+        "term": "permanent mold casting",
+        "type": "term"
+      },
+      "fields": {
+        "topic": [
+          "구조 표준 정비관행",
+          "재료와 공정"
+        ],
+        "koMeaning": [
+          "영구 금형 주조 ( 금속 금형에 중력으로 주입하는 주조법 )",
+          "재사용 가능한 금속형에 용융 금속을 부어 제작하는 주조 공정"
+        ],
+        "enDefinition": [
+          "A casting process using a reusable metal mold into which metal is poured by gravity, giving finer surfaces than sand casting.",
+          "A casting process in which molten metal is poured into reusable metal molds, producing parts with good surface finish and dimensional consistency."
+        ],
+        "exampleEn": [
+          "Permanent mold casting is used for aluminum manifold housings.",
+          "Turbocharger housings made by permanent-mold casting are inspected for porosity before they are returned to stock."
+        ],
+        "exampleKo": [
+          "영구 금형 주조는 알루미늄 매니폴드 하우징에 사용된다.",
+          "퍼머런트 몰드 주조로 만든 터보차저 하우징은 출고 전 기공 검사를 받는다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:128",
+        "data/batches/powerplant/powerplant-wave3.jsonl:8"
+      ]
+    },
+    {
+      "key": {
+        "term": "oil ring",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 07",
+          "ATA 72"
+        ],
+        "topic": [
+          "윤활",
+          "실린더와 피스톤"
+        ],
+        "koMeaning": [
+          "오일 링 (회전하는 축과 함께 돌아며 오일을 올려 보내는 링)",
+          "실린더 벽의 여분된 오일을 긁어내 크랭크케이스로 되돌리는 피스톤 링"
+        ],
+        "enDefinition": [
+          "An annular ring running in a grooved bearing that picks oil from a reservoir and carries it to the upper bearing surface as the shaft rotates, a common engine lubrication element.",
+          "The oil control ring in a piston that scrapes excess lubricating oil off the cylinder wall and returns it to the crankcase, preventing oil from entering the combustion chamber."
+        ],
+        "exampleEn": [
+          "The oil ring in the crankshaft bearing lifted a film of oil to every revolution of the shaft.",
+          "Blue smoke at the stack indicated a worn oil ring allowing oil into the cylinders."
+        ],
+        "exampleKo": [
+          "크랭크축 베어링의 오일 링은 축이 한 바퀴 돌 때마다 유막을 올려 보냈다.",
+          "배기가스에서 푸른 연기가 나는 것은 마모된 오일 링으로 오일이 실린더로 새고 있음을 보여 주었다."
+        ],
+        "source": [
+          "FAA-A&P-Practical",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:584",
+        "data/batches/powerplant/powerplant-wave3.jsonl:697"
+      ]
+    },
+    {
+      "key": {
+        "term": "fire detection system",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 00",
+          "ATA 72"
+        ],
+        "topic": [
+          "항공 일반·기초이론·법규",
+          "엔드 정비와 트러블슈팅"
+        ],
+        "koMeaning": [
+          "화재 탐지 시스템 (화재를 조기에 감지하는 설비)",
+          "엔진 구역의 화재를 감지하여 경보를 발생시키는 시스템"
+        ],
+        "enDefinition": [
+          "The network of detectors, smoke sensors, and heat sensors wired to a control panel that senses and announces a fire before it grows.",
+          "A network of detectors, typically continuous-loop thermal or optical sensors in the engine bay, that senses overheat or flame and alerts the crew to possible fire."
+        ],
+        "exampleEn": [
+          "The fire detection system in the avionics bay announced a smoke condition during the ground test.",
+          "The fire detection system loop was chafed against the pylon, causing false warnings that the crew had to troubleshoot."
+        ],
+        "exampleKo": [
+          "항전장비 베이스의 화재 탐지 시스템은 지상 시험 중 연기 상태를 알려주었다.",
+          "화재 탐지 시스템 루프가 필론과 마찰되어 오경보를 일으켰고, 승무원은 이를 트러블슈팅해야 했다."
+        ],
+        "source": [
+          "FAA-A&P-Practical",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:734",
+        "data/batches/powerplant/powerplant-wave3.jsonl:139"
+      ]
+    },
+    {
+      "key": {
+        "term": "powerplant rating",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 00",
+          "ATA 71"
+        ],
+        "topic": [
+          "항공 일반·기초이론·법규",
+          "동력장치 일반"
+        ],
+        "koMeaning": [
+          "엔진 등급 (엔진 정비를 허용하는 증명서 등급)",
+          "엔진 또는 동력장치가 지정된 조건에서 낼 수 있는 출력의 공식 지정치."
+        ],
+        "enDefinition": [
+          "The powerplant portion of a mechanic certificate or station rating, covering reciprocating and turbojet engines, propellers, and related assemblies.",
+          "The published limit of power an engine or powerplant may produce under specified conditions, such as takeoff, maximum continuous, or cruise ratings."
+        ],
+        "exampleEn": [
+          "The powerplant rating was required to approve the overhaul of the turboprop engine.",
+          "Operating above the powerplant rating without an approved waiver shortens engine life and exceeds the type design limits."
+        ],
+        "exampleKo": [
+          "터보프롭 엔진의 오버홀 승인을 위해 엔진 등급이 요구되었다.",
+          "승인 없는 powerplant rating 초과 운전은 엔진 수명을 단축시키고 형식 설계 한계를 넘어선다."
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave3.jsonl:890",
+        "data/batches/powerplant/powerplant-wave3.jsonl:443"
+      ]
     }
   ],
   "acronymLinks": [
+    {
+      "acronym": "HOT",
+      "expansion": "Holdover Time",
+      "matchedTerm": "Holdover Time",
+      "acronymId": "airframe-ata-30-hot",
+      "matchedId": "airframe-ata-30-holdover-time"
+    },
+    {
+      "acronym": "MM",
+      "expansion": "Middle Marker",
+      "matchedTerm": "Middle Marker",
+      "acronymId": "airframe-ata-34-mm",
+      "matchedId": "airframe-ata-34-middle-marker"
+    },
+    {
+      "acronym": "CAT",
+      "expansion": "Carburetor Air Temperature",
+      "matchedTerm": "Carburetor Air Temperature",
+      "acronymId": "powerplant-ata-73-cat",
+      "matchedId": "powerplant-ata-75-carburetor-air-temperature"
+    },
+    {
+      "acronym": "STAR",
+      "expansion": "Standard Terminal Arrival Route",
+      "matchedTerm": "Standard Terminal Arrival Route",
+      "acronymId": "airframe-ata-34-star",
+      "matchedId": "airframe-ata-34-standard-terminal-arrival-route"
+    },
+    {
+      "acronym": "TC",
+      "expansion": "Type Certificate",
+      "matchedTerm": "Type Certificate",
+      "acronymId": "gen-ata-00-tc",
+      "matchedId": "gen-ata-00-type-certificate"
+    },
+    {
+      "acronym": "PAR",
+      "expansion": "Precision Approach Radar",
+      "matchedTerm": "Precision Approach Radar",
+      "acronymId": "airframe-ata-34-par",
+      "matchedId": "airframe-ata-34-precision-approach-radar"
+    },
+    {
+      "acronym": "DOT",
+      "expansion": "Department of Transportation",
+      "matchedTerm": "Department of Transportation",
+      "acronymId": "gen-ata-00-dot",
+      "matchedId": "gen-ata-00-department-of-transportation"
+    },
+    {
+      "acronym": "PF",
+      "expansion": "Power Factor",
+      "matchedTerm": "Power Factor",
+      "acronymId": "airframe-ata-24-pf",
+      "matchedId": "gen-ata-24-power-factor"
+    },
+    {
+      "acronym": "ASR",
+      "expansion": "Airport Surveillance Radar",
+      "matchedTerm": "Airport Surveillance Radar",
+      "acronymId": "airframe-ata-34-asr",
+      "matchedId": "airframe-ata-34-airport-surveillance-radar"
+    },
+    {
+      "acronym": "NAVAID",
+      "expansion": "Navigational AID",
+      "matchedTerm": "Navigational Aid",
+      "acronymId": "airframe-ata-33-navaid",
+      "matchedId": "airframe-ata-34-navigational-aid"
+    },
+    {
+      "acronym": "BTU",
+      "expansion": "British thermal unit",
+      "matchedTerm": "British Thermal Unit",
+      "acronymId": "gen-ata-00-btu",
+      "matchedId": "gen-ata-00-british-thermal-unit"
+    },
+    {
+      "acronym": "CRES",
+      "expansion": "Corrosion-Resistant Steel",
+      "matchedTerm": "corrosion-resistant steel",
+      "acronymId": "airframe-ata-51-cres",
+      "matchedId": "airframe-ata-51-corrosion-resistant-steel"
+    },
+    {
+      "acronym": "MEDA",
+      "expansion": "Maintenance Error Decision Aid",
+      "matchedTerm": "Maintenance Error Decision Aid",
+      "acronymId": "gen-ata-00-meda",
+      "matchedId": "gen-ata-00-maintenance-error-decision-aid"
+    },
+    {
+      "acronym": "SID",
+      "expansion": "Standard Instrument Departure",
+      "matchedTerm": "Standard Instrument Departure",
+      "acronymId": "airframe-ata-31-sid",
+      "matchedId": "airframe-ata-34-standard-instrument-departure"
+    },
+    {
+      "acronym": "AFCS",
+      "expansion": "Automatic Flight Control System",
+      "matchedTerm": "Automatic flight control system",
+      "acronymId": "airframe-ata-27-afcs",
+      "matchedId": "airframe-ata-22-automatic-flight-control-system"
+    },
+    {
+      "acronym": "HSS",
+      "expansion": "High speed steel",
+      "matchedTerm": "high-speed steel",
+      "acronymId": "airframe-ata-51-hss",
+      "matchedId": "gen-ata-51-high-speed-steel"
+    },
+    {
+      "acronym": "RF",
+      "expansion": "Radio Frequency",
+      "matchedTerm": "Radio Frequency",
+      "acronymId": "airframe-ata-23-rf",
+      "matchedId": "airframe-ata-23-radio-frequency"
+    },
+    {
+      "acronym": "WOW",
+      "expansion": "Weight-On-Wheels",
+      "matchedTerm": "Weight on Wheels",
+      "acronymId": "airframe-ata-32-wow",
+      "matchedId": "airframe-ata-32-weight-on-wheels"
+    },
+    {
+      "acronym": "ML",
+      "expansion": "Mold line",
+      "matchedTerm": "Mold line",
+      "acronymId": "airframe-ata-51-ml",
+      "matchedId": "airframe-ata-51-mold-line"
+    },
+    {
+      "acronym": "PAW",
+      "expansion": "Plasma Arc Welding",
+      "matchedTerm": "Plasma Arc Welding",
+      "acronymId": "airframe-ata-51-paw",
+      "matchedId": "airframe-ata-51-plasma-arc-welding"
+    },
+    {
+      "acronym": "BA",
+      "expansion": "Bend allowance",
+      "matchedTerm": "Bend Allowance",
+      "acronymId": "airframe-ata-51-ba",
+      "matchedId": "airframe-ata-51-bend-allowance"
+    },
+    {
+      "acronym": "GTAW",
+      "expansion": "Gas Tungsten Arc Welding",
+      "matchedTerm": "Gas Tungsten Arc Welding",
+      "acronymId": "airframe-ata-51-gtaw",
+      "matchedId": "airframe-ata-51-gas-tungsten-arc-welding"
+    },
+    {
+      "acronym": "IAP",
+      "expansion": "Instrument Approach Procedure",
+      "matchedTerm": "Instrument Approach Procedure",
+      "acronymId": "airframe-ata-31-iap",
+      "matchedId": "airframe-ata-34-instrument-approach-procedure"
+    },
+    {
+      "acronym": "ARSR",
+      "expansion": "Air Route Surveillance Radar",
+      "matchedTerm": "Air Route Surveillance Radar",
+      "acronymId": "gen-ata-00-arsr",
+      "matchedId": "airframe-ata-34-air-route-surveillance-radar"
+    },
+    {
+      "acronym": "EXC",
+      "expansion": "Exciter",
+      "matchedTerm": "exciter",
+      "acronymId": "airframe-ata-24-exc",
+      "matchedId": "powerplant-ata-74-exciter"
+    },
+    {
+      "acronym": "FAF",
+      "expansion": "Final Approach Fix",
+      "matchedTerm": "Final Approach Fix",
+      "acronymId": "airframe-ata-34-faf",
+      "matchedId": "airframe-ata-34-final-approach-fix"
+    },
+    {
+      "acronym": "PMB",
+      "expansion": "Plastic media blasting",
+      "matchedTerm": "plastic media blasting",
+      "acronymId": "airframe-ata-51-pmb",
+      "matchedId": "airframe-ata-51-plastic-media-blasting"
+    },
+    {
+      "acronym": "PPI",
+      "expansion": "Plan position indicator",
+      "matchedTerm": "Plan Position Indicator",
+      "acronymId": "airframe-ata-31-ppi",
+      "matchedId": "airframe-ata-31-plan-position-indicator"
+    },
+    {
+      "acronym": "RA",
+      "expansion": "Resolution Advisory",
+      "matchedTerm": "Resolution Advisory",
+      "acronymId": "airframe-ata-51-ra",
+      "matchedId": "airframe-ata-34-resolution-advisory"
+    },
+    {
+      "acronym": "CAMP",
+      "expansion": "Continuous Airworthiness Maintenance Program",
+      "matchedTerm": "Continuous Airworthiness Maintenance Program",
+      "acronymId": "airframe-ata-51-camp",
+      "matchedId": "gen-ata-00-continuous-airworthiness-maintenance-program"
+    },
+    {
+      "acronym": "CSU",
+      "expansion": "constant speed unit",
+      "matchedTerm": "Constant Speed Unit",
+      "acronymId": "powerplant-ata-61-csu",
+      "matchedId": "powerplant-ata-61-constant-speed-unit"
+    },
+    {
+      "acronym": "IM",
+      "expansion": "Inner Marker",
+      "matchedTerm": "Inner Marker",
+      "acronymId": "airframe-ata-34-im",
+      "matchedId": "airframe-ata-34-inner-marker"
+    },
+    {
+      "acronym": "AFS",
+      "expansion": "Flight Standards Service",
+      "matchedTerm": "Flight Standards Service",
+      "acronymId": "airframe-ata-30-afs",
+      "matchedId": "gen-ata-00-flight-standards-service"
+    },
+    {
+      "acronym": "GCA",
+      "expansion": "Ground Controlled Approach",
+      "matchedTerm": "Ground Controlled Approach",
+      "acronymId": "gen-ata-00-gca",
+      "matchedId": "airframe-ata-34-ground-controlled-approach"
+    },
+    {
+      "acronym": "HPF",
+      "expansion": "High-Pass Filter",
+      "matchedTerm": "High-Pass Filter",
+      "acronymId": "gen-ata-00-hpf",
+      "matchedId": "gen-ata-00-high-pass-filter"
+    },
+    {
+      "acronym": "SMAW",
+      "expansion": "Shielded Metal Arc Welding",
+      "matchedTerm": "Shielded Metal Arc Welding",
+      "acronymId": "airframe-ata-51-smaw",
+      "matchedId": "airframe-ata-51-shielded-metal-arc-welding"
+    },
+    {
+      "acronym": "SUP",
+      "expansion": "Suspected Unapproved Parts",
+      "matchedTerm": "Suspected Unapproved Parts",
+      "acronymId": "gen-ata-00-sup",
+      "matchedId": "gen-ata-00-suspected-unapproved-parts"
+    },
+    {
+      "acronym": "VAPC",
+      "expansion": "Variable Absolute Pressure Controller",
+      "matchedTerm": "Variable Absolute Pressure Controller",
+      "acronymId": "powerplant-ata-72-vapc",
+      "matchedId": "powerplant-ata-72-variable-absolute-pressure-controller"
+    },
+    {
+      "acronym": "FS",
+      "expansion": "Fuselage stations",
+      "matchedTerm": "Fuselage stations",
+      "acronymId": "airframe-ata-53-fs",
+      "matchedId": "airframe-ata-53-fuselage-stations"
+    },
+    {
+      "acronym": "LNAV",
+      "expansion": "Lateral Navigation",
+      "matchedTerm": "Lateral Navigation",
+      "acronymId": "airframe-ata-34-lnav",
+      "matchedId": "airframe-ata-34-lateral-navigation"
+    },
+    {
+      "acronym": "OM",
+      "expansion": "Outer Marker",
+      "matchedTerm": "Outer Marker",
+      "acronymId": "gen-ata-00-om",
+      "matchedId": "airframe-ata-34-outer-marker"
+    },
+    {
+      "acronym": "VNAV",
+      "expansion": "Vertical Navigation",
+      "matchedTerm": "Vertical Navigation",
+      "acronymId": "airframe-ata-34-vnav",
+      "matchedId": "airframe-ata-34-vertical-navigation"
+    },
+    {
+      "acronym": "APC",
+      "expansion": "Absolute pressure controller",
+      "matchedTerm": "Absolute Pressure Controller",
+      "acronymId": "gen-ata-00-apc",
+      "matchedId": "powerplant-ata-72-absolute-pressure-controller"
+    },
+    {
+      "acronym": "CTF",
+      "expansion": "Centrifugal twisting force",
+      "matchedTerm": "Centrifugal twisting force",
+      "acronymId": "gen-ata-00-ctf",
+      "matchedId": "powerplant-ata-61-centrifugal-twisting-force"
+    },
+    {
+      "acronym": "TAI",
+      "expansion": "Thermal anti-ice",
+      "matchedTerm": "Thermal Anti-Ice",
+      "acronymId": "airframe-ata-30-tai",
+      "matchedId": "airframe-ata-30-thermal-anti-ice"
+    },
+    {
+      "acronym": "VDP",
+      "expansion": "Visual Descent Point",
+      "matchedTerm": "Visual Descent Point",
+      "acronymId": "airframe-ata-34-vdp",
+      "matchedId": "airframe-ata-34-visual-descent-point"
+    },
+    {
+      "acronym": "MOC",
+      "expansion": "Means of Compliance",
+      "matchedTerm": "Means of Compliance",
+      "acronymId": "gen-ata-00-moc",
+      "matchedId": "gen-ata-00-means-of-compliance"
+    },
+    {
+      "acronym": "CDFA",
+      "expansion": "Continuous Descent Final Approach",
+      "matchedTerm": "Continuous Descent Final Approach",
+      "acronymId": "airframe-ata-34-cdfa",
+      "matchedId": "airframe-ata-34-continuous-descent-final-approach"
+    },
+    {
+      "acronym": "XPDR",
+      "expansion": "Transponder",
+      "matchedTerm": "Transponder",
+      "acronymId": "airframe-ata-23-xpdr",
+      "matchedId": "airframe-ata-34-transponder"
+    },
+    {
+      "acronym": "QAR",
+      "expansion": "Quick Access Recorder",
+      "matchedTerm": "Quick Access Recorder",
+      "acronymId": "airframe-ata-31-qar",
+      "matchedId": "airframe-ata-31-quick-access-recorder"
+    },
+    {
+      "acronym": "YD",
+      "expansion": "Yaw Damper",
+      "matchedTerm": "Yaw Damper",
+      "acronymId": "airframe-ata-27-yd",
+      "matchedId": "airframe-ata-22-yaw-damper"
+    },
+    {
+      "acronym": "FQIS",
+      "expansion": "Fuel Quantity Indicating System",
+      "matchedTerm": "Fuel Quantity Indicating System",
+      "acronymId": "airframe-ata-28-fqis",
+      "matchedId": "airframe-ata-28-fuel-quantity-indicating-system"
+    },
+    {
+      "acronym": "EIS",
+      "expansion": "Engine Indicating System",
+      "matchedTerm": "Engine Indicating System",
+      "acronymId": "powerplant-ata-77-eis",
+      "matchedId": "powerplant-ata-77-engine-indicating-system"
+    },
+    {
+      "acronym": "LOX",
+      "expansion": "Liquid Oxygen",
+      "matchedTerm": "Liquid Oxygen",
+      "acronymId": "airframe-ata-35-lox",
+      "matchedId": "airframe-ata-35-liquid-oxygen"
+    },
+    {
+      "acronym": "RTS",
+      "expansion": "Return To Service",
+      "matchedTerm": "Return to Service",
+      "acronymId": "gen-ata-00-rts",
+      "matchedId": "gen-ata-00-return-to-service"
+    },
+    {
+      "acronym": "RTS",
+      "expansion": "Return To Service",
+      "matchedTerm": "Return to Service",
+      "acronymId": "gen-ata-00-rts",
+      "matchedId": "powerplant-ata-70-return-to-service"
+    },
+    {
+      "acronym": "VSI",
+      "expansion": "Vertical Speed Indicator",
+      "matchedTerm": "Vertical Speed Indicator",
+      "acronymId": "airframe-ata-34-vsi",
+      "matchedId": "airframe-ata-31-vertical-speed-indicator"
+    },
+    {
+      "acronym": "TGT",
+      "expansion": "Turbine Gas Temperature",
+      "matchedTerm": "turbine gas temperature",
+      "acronymId": "powerplant-ata-77-tgt",
+      "matchedId": "powerplant-ata-72-turbine-gas-temperature"
+    },
+    {
+      "acronym": "ELT",
+      "expansion": "Emergency Locator Transmitter",
+      "matchedTerm": "Emergency Locator Transmitter",
+      "acronymId": "gen-ata-23-elt",
+      "matchedId": "gen-ata-05-emergency-locator-transmitter"
+    },
     {
       "acronym": "CVR",
       "expansion": "Cockpit Voice Recorder",
@@ -7995,6 +9696,13 @@
       "matchedId": "airframe-ata-23-aeronautical-radio-incorporated"
     },
     {
+      "acronym": "FM",
+      "expansion": "Frequency Modulation",
+      "matchedTerm": "frequency modulation",
+      "acronymId": "airframe-ata-23-fm",
+      "matchedId": "airframe-ata-23-frequency-modulation"
+    },
+    {
       "acronym": "CSD",
       "expansion": "Constant Speed Drive",
       "matchedTerm": "Constant-Speed Drive",
@@ -8002,11 +9710,32 @@
       "matchedId": "airframe-ata-24-constant-speed-drive"
     },
     {
+      "acronym": "GCU",
+      "expansion": "Generator Control Unit",
+      "matchedTerm": "Generator Control Unit",
+      "acronymId": "gen-ata-24-gcu",
+      "matchedId": "gen-ata-24-generator-control-unit"
+    },
+    {
+      "acronym": "GPU",
+      "expansion": "Ground Power Unit",
+      "matchedTerm": "Ground-power unit",
+      "acronymId": "gen-ata-24-gpu",
+      "matchedId": "airframe-ata-24-ground-power-unit"
+    },
+    {
       "acronym": "TR",
       "expansion": "Transformer Rectifier",
       "matchedTerm": "Transformer Rectifier",
       "acronymId": "airframe-ata-24-tr",
       "matchedId": "gen-ata-24-transformer-rectifier"
+    },
+    {
+      "acronym": "PVC",
+      "expansion": "Polyvinyl Chloride",
+      "matchedTerm": "Polyvinyl chloride",
+      "acronymId": "airframe-ata-24-pvc",
+      "matchedId": "airframe-ata-24-polyvinyl-chloride"
     },
     {
       "acronym": "EMI",
@@ -8044,11 +9773,32 @@
       "matchedId": "airframe-ata-27-fly-by-wire"
     },
     {
+      "acronym": "EDP",
+      "expansion": "Engine Driven Pump",
+      "matchedTerm": "engine-driven pump",
+      "acronymId": "airframe-ata-29-edp",
+      "matchedId": "airframe-ata-72-engine-driven-pump"
+    },
+    {
+      "acronym": "PTU",
+      "expansion": "Power Transfer Unit",
+      "matchedTerm": "power transfer unit",
+      "acronymId": "airframe-ata-29-ptu",
+      "matchedId": "airframe-ata-29-power-transfer-unit"
+    },
+    {
       "acronym": "HPU",
       "expansion": "Hydraulic Power Unit",
       "matchedTerm": "Hydraulic Power Unit",
       "acronymId": "airframe-ata-29-hpu",
       "matchedId": "airframe-ata-29-hydraulic-power-unit"
+    },
+    {
+      "acronym": "EICAS",
+      "expansion": "Engine Indicating and Crew Alerting System",
+      "matchedTerm": "engine indicating and crew alerting system",
+      "acronymId": "airframe-ata-31-eicas",
+      "matchedId": "powerplant-ata-77-engine-indicating-and-crew-alerting-system"
     },
     {
       "acronym": "FDR",
@@ -8063,6 +9813,13 @@
       "matchedTerm": "Digital Flight Data Recorder",
       "acronymId": "airframe-ata-31-dfdr",
       "matchedId": "airframe-ata-31-digital-flight-data-recorder"
+    },
+    {
+      "acronym": "PFD",
+      "expansion": "Primary Flight Display",
+      "matchedTerm": "primary flight display",
+      "acronymId": "airframe-ata-31-pfd",
+      "matchedId": "airframe-ata-31-primary-flight-display"
     },
     {
       "acronym": "MFD",
@@ -8156,6 +9913,13 @@
       "matchedId": "airframe-ata-34-microwave-landing-system"
     },
     {
+      "acronym": "IRS",
+      "expansion": "Inertial Reference System",
+      "matchedTerm": "inertial reference system",
+      "acronymId": "airframe-ata-34-irs",
+      "matchedId": "airframe-ata-34-inertial-reference-system"
+    },
+    {
       "acronym": "FMS",
       "expansion": "Flight Management System",
       "matchedTerm": "Flight Management System",
@@ -8168,6 +9932,20 @@
       "matchedTerm": "Capacitor Discharge Ignition",
       "acronymId": "airframe-ata-34-cdi",
       "matchedId": "powerplant-ata-74-capacitor-discharge-ignition"
+    },
+    {
+      "acronym": "ADS-B",
+      "expansion": "Automatic Dependent Surveillance-Broadcast",
+      "matchedTerm": "automatic dependent surveillance-broadcast",
+      "acronymId": "airframe-ata-34-ads-b",
+      "matchedId": "airframe-ata-34-automatic-dependent-surveillance-broadcast"
+    },
+    {
+      "acronym": "PRSOV",
+      "expansion": "Pressure Regulating and Shutoff Valve",
+      "matchedTerm": "pressure-regulating and shutoff valve",
+      "acronymId": "airframe-ata-36-prsov",
+      "matchedId": "powerplant-ata-80-pressure-regulating-and-shutoff-valve"
     },
     {
       "acronym": "MPI",
@@ -8184,11 +9962,25 @@
       "matchedId": "powerplant-ata-70-dye-penetrant-inspection"
     },
     {
+      "acronym": "FPI",
+      "expansion": "Fluorescent Penetrant Inspection",
+      "matchedTerm": "fluorescent penetrant inspection",
+      "acronymId": "gen-ata-51-fpi",
+      "matchedId": "powerplant-ata-05-fluorescent-penetrant-inspection"
+    },
+    {
       "acronym": "AMM",
       "expansion": "Aircraft Maintenance Manual",
       "matchedTerm": "aircraft maintenance manual",
       "acronymId": "gen-ata-51-amm",
       "matchedId": "airframe-ata-51-aircraft-maintenance-manual"
+    },
+    {
+      "acronym": "CMM",
+      "expansion": "Component Maintenance Manual",
+      "matchedTerm": "Component Maintenance Manual",
+      "acronymId": "gen-ata-51-cmm",
+      "matchedId": "gen-ata-00-component-maintenance-manual"
     },
     {
       "acronym": "WDM",
@@ -8233,6 +10025,20 @@
       "matchedId": "airframe-ata-21-thermostatic-expansion-valve"
     },
     {
+      "acronym": "BITE",
+      "expansion": "Built-In Test Equipment",
+      "matchedTerm": "built-in test equipment",
+      "acronymId": "airframe-ata-31-bite",
+      "matchedId": "airframe-ata-24-built-in-test-equipment"
+    },
+    {
+      "acronym": "SMS",
+      "expansion": "Safety Management System",
+      "matchedTerm": "Safety Management System",
+      "acronymId": "gen-ata-00-sms",
+      "matchedId": "gen-ata-00-safety-management-system"
+    },
+    {
       "acronym": "SB",
       "expansion": "Service Bulletin",
       "matchedTerm": "Service Bulletin",
@@ -8252,6 +10058,90 @@
       "matchedTerm": "Troubleshooting Manual",
       "acronymId": "gen-ata-00-tsm",
       "matchedId": "gen-ata-00-troubleshooting-manual"
+    },
+    {
+      "acronym": "DER",
+      "expansion": "Designated Engineering Representative",
+      "matchedTerm": "Designated Engineering Representative",
+      "acronymId": "gen-ata-00-der",
+      "matchedId": "gen-ata-00-designated-engineering-representative"
+    },
+    {
+      "acronym": "DER",
+      "expansion": "Designated Engineering Representative",
+      "matchedTerm": "Designated Engineering Representative",
+      "acronymId": "gen-ata-00-der",
+      "matchedId": "gen-ata-00-designated-engineering-representative-9eb3b2"
+    },
+    {
+      "acronym": "DAR",
+      "expansion": "Designated Airworthiness Representative",
+      "matchedTerm": "Designated Airworthiness Representative",
+      "acronymId": "gen-ata-00-dar",
+      "matchedId": "gen-ata-00-designated-airworthiness-representative"
+    },
+    {
+      "acronym": "DAR",
+      "expansion": "Designated Airworthiness Representative",
+      "matchedTerm": "Designated Airworthiness Representative",
+      "acronymId": "gen-ata-00-dar",
+      "matchedId": "gen-ata-00-designated-airworthiness-representative-109f64"
+    },
+    {
+      "acronym": "AMTS",
+      "expansion": "Aviation Maintenance Technician School",
+      "matchedTerm": "Aviation Maintenance Technician School",
+      "acronymId": "gen-ata-00-amts",
+      "matchedId": "gen-ata-00-aviation-maintenance-technician-school"
+    },
+    {
+      "acronym": "NTSB",
+      "expansion": "National Transportation Safety Board",
+      "matchedTerm": "National Transportation Safety Board",
+      "acronymId": "gen-ata-00-ntsb",
+      "matchedId": "gen-ata-00-national-transportation-safety-board"
+    },
+    {
+      "acronym": "EASA",
+      "expansion": "European Union Aviation Safety Agency",
+      "matchedTerm": "European Union Aviation Safety Agency",
+      "acronymId": "gen-ata-00-easa",
+      "matchedId": "gen-ata-00-european-union-aviation-safety-agency"
+    },
+    {
+      "acronym": "ICAO",
+      "expansion": "International Civil Aviation Organization",
+      "matchedTerm": "International Civil Aviation Organization",
+      "acronymId": "gen-ata-00-icao",
+      "matchedId": "gen-ata-00-international-civil-aviation-organization"
+    },
+    {
+      "acronym": "QA",
+      "expansion": "Quality Assurance",
+      "matchedTerm": "Quality Assurance",
+      "acronymId": "gen-ata-00-qa",
+      "matchedId": "gen-ata-00-quality-assurance"
+    },
+    {
+      "acronym": "QC",
+      "expansion": "Quality Control",
+      "matchedTerm": "Quality Control",
+      "acronymId": "gen-ata-00-qc",
+      "matchedId": "gen-ata-00-quality-control"
+    },
+    {
+      "acronym": "SDR",
+      "expansion": "Service Difficulty Report",
+      "matchedTerm": "Service Difficulty Report",
+      "acronymId": "gen-ata-00-sdr",
+      "matchedId": "gen-ata-00-service-difficulty-report"
+    },
+    {
+      "acronym": "CDL",
+      "expansion": "Configuration Deviation List",
+      "matchedTerm": "Configuration Deviation List",
+      "acronymId": "gen-ata-00-cdl",
+      "matchedId": "gen-ata-00-configuration-deviation-list"
     },
     {
       "acronym": "BL",
@@ -8324,11 +10214,32 @@
       "matchedId": "airframe-ata-28-aviation-gasoline"
     },
     {
+      "acronym": "GSE",
+      "expansion": "Ground Support Equipment",
+      "matchedTerm": "Ground Support Equipment",
+      "acronymId": "gen-ata-12-gse",
+      "matchedId": "gen-ata-00-ground-support-equipment"
+    },
+    {
       "acronym": "DC",
       "expansion": "Direct Current",
       "matchedTerm": "Direct Current",
       "acronymId": "gen-ata-24-dc",
       "matchedId": "gen-ata-24-direct-current"
+    },
+    {
+      "acronym": "EMF",
+      "expansion": "Electromotive Force",
+      "matchedTerm": "Electromotive force",
+      "acronymId": "gen-ata-24-emf",
+      "matchedId": "powerplant-ata-24-electromotive-force"
+    },
+    {
+      "acronym": "RMS",
+      "expansion": "Root Mean Square",
+      "matchedTerm": "Root Mean Square",
+      "acronymId": "gen-ata-24-rms",
+      "matchedId": "gen-ata-24-root-mean-square"
     },
     {
       "acronym": "SCR",
@@ -8338,6 +10249,13 @@
       "matchedId": "airframe-ata-24-silicon-controlled-rectifier"
     },
     {
+      "acronym": "IC",
+      "expansion": "Integrated Circuit",
+      "matchedTerm": "Integrated Circuit",
+      "acronymId": "gen-ata-24-ic",
+      "matchedId": "gen-ata-24-integrated-circuit"
+    },
+    {
       "acronym": "DMM",
       "expansion": "Digital Multimeter",
       "matchedTerm": "Digital Multimeter",
@@ -8345,11 +10263,81 @@
       "matchedId": "airframe-ata-24-digital-multimeter"
     },
     {
+      "acronym": "ESD",
+      "expansion": "Electrostatic Discharge",
+      "matchedTerm": "Electrostatic Discharge",
+      "acronymId": "gen-ata-24-esd",
+      "matchedId": "gen-ata-24-electrostatic-discharge"
+    },
+    {
+      "acronym": "UT",
+      "expansion": "Ultrasonic Testing",
+      "matchedTerm": "Ultrasonic Testing",
+      "acronymId": "gen-ata-51-ut",
+      "matchedId": "gen-ata-34-ultrasonic-testing"
+    },
+    {
+      "acronym": "MT",
+      "expansion": "Magnetic Particle Testing",
+      "matchedTerm": "Magnetic Particle Testing",
+      "acronymId": "gen-ata-51-mt",
+      "matchedId": "gen-ata-34-magnetic-particle-testing"
+    },
+    {
+      "acronym": "ET",
+      "expansion": "Eddy Current Testing",
+      "matchedTerm": "Eddy Current Testing",
+      "acronymId": "gen-ata-51-et",
+      "matchedId": "gen-ata-34-eddy-current-testing"
+    },
+    {
+      "acronym": "NPRM",
+      "expansion": "Notice of Proposed Rulemaking",
+      "matchedTerm": "Notice Of Proposed Rulemaking",
+      "acronymId": "gen-ata-00-nprm",
+      "matchedId": "gen-ata-00-notice-of-proposed-rulemaking"
+    },
+    {
+      "acronym": "ASRS",
+      "expansion": "Aviation Safety Reporting System",
+      "matchedTerm": "Aviation Safety Reporting System",
+      "acronymId": "gen-ata-00-asrs",
+      "matchedId": "gen-ata-00-aviation-safety-reporting-system"
+    },
+    {
+      "acronym": "ODA",
+      "expansion": "Organization Designation Authorization",
+      "matchedTerm": "Organization Designation Authorization",
+      "acronymId": "gen-ata-00-oda",
+      "matchedId": "gen-ata-00-organization-designation-authorization"
+    },
+    {
+      "acronym": "ODA",
+      "expansion": "Organization Designation Authorization",
+      "matchedTerm": "Organization Designation Authorization",
+      "acronymId": "gen-ata-00-oda",
+      "matchedId": "gen-ata-00-organization-designation-authorization-da4602"
+    },
+    {
       "acronym": "PPE",
       "expansion": "Personal Protective Equipment",
       "matchedTerm": "Personal Protective Equipment",
       "acronymId": "gen-ata-00-ppe",
       "matchedId": "gen-ata-00-personal-protective-equipment"
+    },
+    {
+      "acronym": "SDS",
+      "expansion": "Safety Data Sheet",
+      "matchedTerm": "Safety Data Sheet",
+      "acronymId": "gen-ata-00-sds",
+      "matchedId": "gen-ata-00-safety-data-sheet"
+    },
+    {
+      "acronym": "TEM",
+      "expansion": "Threat and Error Management",
+      "matchedTerm": "Threat And Error Management",
+      "acronymId": "gen-ata-00-tem",
+      "matchedId": "gen-ata-00-threat-and-error-management"
     },
     {
       "acronym": "DH",
@@ -8373,11 +10361,53 @@
       "matchedId": "gen-ata-00-angle-of-attack"
     },
     {
+      "acronym": "TAT",
+      "expansion": "Total Air Temperature",
+      "matchedTerm": "Total air temperature",
+      "acronymId": "gen-ata-00-tat",
+      "matchedId": "airframe-ata-34-total-air-temperature"
+    },
+    {
+      "acronym": "SL",
+      "expansion": "Service Letter",
+      "matchedTerm": "Service Letter",
+      "acronymId": "gen-ata-00-sl",
+      "matchedId": "gen-ata-00-service-letter"
+    },
+    {
+      "acronym": "AFMS",
+      "expansion": "Airplane Flight Manual Supplement",
+      "matchedTerm": "Airplane Flight Manual Supplement",
+      "acronymId": "gen-ata-00-afms",
+      "matchedId": "gen-ata-00-airplane-flight-manual-supplement"
+    },
+    {
+      "acronym": "RCA",
+      "expansion": "Root Cause Analysis",
+      "matchedTerm": "Root Cause Analysis",
+      "acronymId": "gen-ata-00-rca",
+      "matchedId": "gen-ata-00-root-cause-analysis"
+    },
+    {
+      "acronym": "CRT",
+      "expansion": "Cathode Ray Tube",
+      "matchedTerm": "Cathode-ray tube",
+      "acronymId": "gen-ata-24-crt",
+      "matchedId": "gen-ata-31-cathode-ray-tube"
+    },
+    {
       "acronym": "ADM",
       "expansion": "Aeronautical Decision Making",
       "matchedTerm": "Aeronautical Decision Making",
       "acronymId": "gen-ata-00-adm",
       "matchedId": "gen-ata-00-aeronautical-decision-making"
+    },
+    {
+      "acronym": "Flight Management System (FMS)",
+      "expansion": "Flight Management System",
+      "matchedTerm": "Flight Management System",
+      "acronymId": "gen-ata-22-flight-management-system-fms",
+      "matchedId": "airframe-ata-22-flight-management-system"
     },
     {
       "acronym": "QEC",
@@ -8394,11 +10424,25 @@
       "matchedId": "powerplant-ata-73-fuel-control-unit"
     },
     {
+      "acronym": "EEC",
+      "expansion": "Electronic Engine Control",
+      "matchedTerm": "Electronic Engine Control",
+      "acronymId": "powerplant-ata-73-eec",
+      "matchedId": "powerplant-ata-76-electronic-engine-control"
+    },
+    {
       "acronym": "FMU",
       "expansion": "Fuel Metering Unit",
       "matchedTerm": "Fuel Metering Unit",
       "acronymId": "powerplant-ata-73-fmu",
       "matchedId": "powerplant-ata-73-fuel-metering-unit"
+    },
+    {
+      "acronym": "FOHE",
+      "expansion": "Fuel Oil Heat Exchanger",
+      "matchedTerm": "fuel-oil heat exchanger",
+      "acronymId": "powerplant-ata-73-fohe",
+      "matchedId": "powerplant-ata-79-fuel-oil-heat-exchanger"
     },
     {
       "acronym": "VBV",
@@ -8471,6 +10515,13 @@
       "matchedId": "gen-ata-00-torque"
     },
     {
+      "acronym": "AGB",
+      "expansion": "Accessory Gear Box",
+      "matchedTerm": "accessory gear box",
+      "acronymId": "powerplant-ata-80-agb",
+      "matchedId": "powerplant-ata-72-accessory-gear-box"
+    },
+    {
       "acronym": "IHP",
       "expansion": "Indicated Horsepower",
       "matchedTerm": "Indicated Horsepower",
@@ -8541,11 +10592,39 @@
       "matchedId": "powerplant-ata-72-bypass-ratio"
     },
     {
+      "acronym": "MAT",
+      "expansion": "Manifold Air Temperature",
+      "matchedTerm": "manifold air temperature",
+      "acronymId": "powerplant-ata-77-mat",
+      "matchedId": "powerplant-ata-72-manifold-air-temperature"
+    },
+    {
+      "acronym": "TEL",
+      "expansion": "Tetraethyl Lead",
+      "matchedTerm": "Tetraethyl lead",
+      "acronymId": "powerplant-ata-73-tel",
+      "matchedId": "airframe-ata-28-tetraethyl-lead"
+    },
+    {
+      "acronym": "MCP",
+      "expansion": "Maximum Continuous Power",
+      "matchedTerm": "maximum continuous power",
+      "acronymId": "powerplant-ata-76-mcp",
+      "matchedId": "powerplant-ata-72-maximum-continuous-power"
+    },
+    {
       "acronym": "FSOV",
       "expansion": "Fuel Shut-Off Valve",
       "matchedTerm": "Fuel Shut-off Valve",
       "acronymId": "powerplant-ata-73-fsov",
       "matchedId": "airframe-ata-28-fuel-shut-off-valve"
+    },
+    {
+      "acronym": "SOV",
+      "expansion": "Shut-Off Valve",
+      "matchedTerm": "Shut-Off Valve",
+      "acronymId": "powerplant-ata-73-sov",
+      "matchedId": "gen-ata-51-shut-off-valve"
     },
     {
       "acronym": "NP",
@@ -8590,6 +10669,55 @@
       "matchedId": "gen-ata-00-airworthiness-directive"
     },
     {
+      "acronym": "STC",
+      "expansion": "Supplemental Type Certificate",
+      "matchedTerm": "Supplemental Type Certificate",
+      "acronymId": "gen-ata-00-stc",
+      "matchedId": "gen-ata-00-supplemental-type-certificate"
+    },
+    {
+      "acronym": "STC",
+      "expansion": "Supplemental Type Certificate",
+      "matchedTerm": "Supplemental Type Certificate",
+      "acronymId": "gen-ata-00-stc",
+      "matchedId": "airframe-ata-00-supplemental-type-certificate"
+    },
+    {
+      "acronym": "PMA",
+      "expansion": "Parts Manufacturer Approval",
+      "matchedTerm": "Parts Manufacturer Approval",
+      "acronymId": "gen-ata-00-pma",
+      "matchedId": "gen-ata-00-parts-manufacturer-approval"
+    },
+    {
+      "acronym": "PMA",
+      "expansion": "Parts Manufacturer Approval",
+      "matchedTerm": "Parts Manufacturer Approval",
+      "acronymId": "gen-ata-00-pma",
+      "matchedId": "gen-ata-00-parts-manufacturer-approval-7ae427"
+    },
+    {
+      "acronym": "TSO",
+      "expansion": "Technical Standard Order",
+      "matchedTerm": "Technical Standard Order",
+      "acronymId": "gen-ata-00-tso",
+      "matchedId": "gen-ata-00-technical-standard-order"
+    },
+    {
+      "acronym": "TSO",
+      "expansion": "Technical Standard Order",
+      "matchedTerm": "Technical Standard Order",
+      "acronymId": "gen-ata-00-tso",
+      "matchedId": "airframe-ata-00-technical-standard-order"
+    },
+    {
+      "acronym": "IA",
+      "expansion": "Inspection Authorization",
+      "matchedTerm": "Inspection Authorization",
+      "acronymId": "gen-ata-00-ia",
+      "matchedId": "gen-ata-00-inspection-authorization"
+    },
+    {
       "acronym": "OEM",
       "expansion": "Original Equipment Manufacturer",
       "matchedTerm": "original equipment manufacturer",
@@ -8604,6 +10732,34 @@
       "matchedId": "gen-ata-00-type-certificate-data-sheet"
     },
     {
+      "acronym": "ICA",
+      "expansion": "Instructions for Continued Airworthiness",
+      "matchedTerm": "Instructions for Continued Airworthiness",
+      "acronymId": "gen-ata-05-ica",
+      "matchedId": "gen-ata-00-instructions-for-continued-airworthiness"
+    },
+    {
+      "acronym": "ICA",
+      "expansion": "Instructions for Continued Airworthiness",
+      "matchedTerm": "Instructions for Continued Airworthiness",
+      "acronymId": "gen-ata-05-ica",
+      "matchedId": "gen-ata-00-instructions-for-continued-airworthiness-9b9828"
+    },
+    {
+      "acronym": "MEL",
+      "expansion": "Minimum Equipment List",
+      "matchedTerm": "Minimum Equipment List",
+      "acronymId": "gen-ata-05-mel",
+      "matchedId": "gen-ata-00-minimum-equipment-list"
+    },
+    {
+      "acronym": "MEL",
+      "expansion": "Minimum Equipment List",
+      "matchedTerm": "Minimum Equipment List",
+      "acronymId": "gen-ata-05-mel",
+      "matchedId": "gen-ata-00-minimum-equipment-list-643102"
+    },
+    {
       "acronym": "MMEL",
       "expansion": "Master Minimum Equipment List",
       "matchedTerm": "Master Minimum Equipment List",
@@ -8616,6 +10772,13 @@
       "matchedTerm": "Foreign Object Damage",
       "acronymId": "gen-ata-10-fod",
       "matchedId": "gen-ata-00-foreign-object-damage"
+    },
+    {
+      "acronym": "NDT",
+      "expansion": "Nondestructive Testing",
+      "matchedTerm": "Nondestructive Testing",
+      "acronymId": "gen-ata-51-ndt",
+      "matchedId": "gen-ata-34-nondestructive-testing"
     },
     {
       "acronym": "CG",
@@ -8653,11 +10816,32 @@
       "matchedId": "gen-ata-00-illustrated-parts-catalog"
     },
     {
+      "acronym": "MTOW",
+      "expansion": "Maximum Takeoff Weight",
+      "matchedTerm": "Maximum takeoff weight",
+      "acronymId": "airframe-ata-06-mtow",
+      "matchedId": "gen-ata-00-maximum-takeoff-weight"
+    },
+    {
+      "acronym": "MLW",
+      "expansion": "Maximum Landing Weight",
+      "matchedTerm": "Maximum landing weight",
+      "acronymId": "airframe-ata-06-mlw",
+      "matchedId": "gen-ata-00-maximum-landing-weight"
+    },
+    {
       "acronym": "TBO",
       "expansion": "Time Between Overhaul",
       "matchedTerm": "Time Between Overhaul",
       "acronymId": "powerplant-ata-72-tbo",
       "matchedId": "gen-ata-05-time-between-overhaul"
+    },
+    {
+      "acronym": "FADEC",
+      "expansion": "Full Authority Digital Engine Control",
+      "matchedTerm": "Full Authority Digital Engine Control",
+      "acronymId": "powerplant-ata-73-fadec",
+      "matchedId": "powerplant-ata-76-full-authority-digital-engine-control"
     },
     {
       "acronym": "EGT",
@@ -8696,18 +10880,22 @@
     }
   ],
   "inputFiles": [
+    "data/batches/acronyms/acronyms-far-wave.jsonl",
     "data/batches/airframe/airframe-core-1.jsonl",
     "data/batches/airframe/airframe-wave2.jsonl",
     "data/batches/airframe/airframe-wave3.jsonl",
+    "data/batches/airframe/airframe-wave4.jsonl",
     "data/batches/general/general-core-1.jsonl",
     "data/batches/general/general-wave2.jsonl",
+    "data/batches/general/general-wave3.jsonl",
     "data/batches/powerplant/powerplant-core-1.jsonl",
     "data/batches/powerplant/powerplant-wave2.jsonl",
+    "data/batches/powerplant/powerplant-wave3.jsonl",
     "data/batches/seed/core-sample.jsonl"
   ],
   "ids": {
     "explicit": 0,
-    "generated": 6377,
-    "slugCollisions": 0
+    "generated": 10293,
+    "slugCollisions": 13
   }
 }
