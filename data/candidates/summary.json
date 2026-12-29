@@ -1,0 +1,206 @@
+{
+  "totalCandidates": 18904,
+  "termCandidates": 17901,
+  "acronymCandidates": 1003,
+  "targets": {
+    "General": {
+      "target": 3500,
+      "actual": 4777,
+      "met": true
+    },
+    "Airframe": {
+      "target": 4000,
+      "actual": 8441,
+      "met": true
+    },
+    "Powerplant": {
+      "target": 3500,
+      "actual": 4683,
+      "met": true
+    },
+    "acronym": {
+      "target": 1200,
+      "actual": 1003,
+      "met": false
+    },
+    "total": {
+      "target": 12000,
+      "actual": 18904,
+      "met": true
+    }
+  },
+  "notes": [
+    "Acronym pool is 1003 vs the 1200 target: the clean-candidate ceiling from these four sources is ~1,000-1,100 once English heading words, part numbers, airport codes, chemical formulas and OCR fragments are filtered out. Reaching 1,200 would require admitting that noise, which the quality gate forbids; the total pool (18904) still clears the 12,000 target comfortably."
+  ],
+  "typeDistribution": {
+    "term": 17901,
+    "acronym": 1003
+  },
+  "ataDistribution": {
+    "ATA 51": 3764,
+    "ATA 00": 2221,
+    "ATA 72": 2126,
+    "ATA 24": 2078,
+    "ATA 34": 1226,
+    "ATA 61": 707,
+    "ATA 30": 673,
+    "ATA 32": 648,
+    "ATA 23": 592,
+    "ATA 79": 586,
+    "ATA 28": 565,
+    "ATA 31": 381,
+    "ATA 29": 365,
+    "ATA 57": 306,
+    "ATA 74": 300,
+    "ATA 73": 298,
+    "ATA 27": 268,
+    "ATA 21": 208,
+    "ATA 77": 204,
+    "ATA 05": 190,
+    "ATA 78": 156,
+    "ATA 33": 122,
+    "ATA 35": 115,
+    "ATA 25": 107,
+    "ATA 53": 102,
+    "ATA 80": 76,
+    "ATA 36": 74,
+    "ATA 71": 73,
+    "ATA 37": 69,
+    "ATA 70": 47,
+    "ATA 76": 45,
+    "ATA 26": 41,
+    "ATA 22": 38,
+    "ATA 55": 36,
+    "ATA 49": 26,
+    "ATA 56": 23,
+    "ATA 12": 19,
+    "ATA 38": 12,
+    "ATA 75": 10,
+    "ATA 52": 7
+  },
+  "sources": [
+    {
+      "id": "FAA-H-8083-30B",
+      "title": "Aviation Maintenance Technician Handbook - General",
+      "file": "FAA-H-8083-30B.pdf",
+      "downloaded": true,
+      "pages": 677,
+      "glossaryEntries": 274,
+      "indexEntries": 979,
+      "pcgEntries": 0
+    },
+    {
+      "id": "FAA-H-8083-31B",
+      "title": "Aviation Maintenance Technician Handbook - Airframe",
+      "file": "FAA-H-8083-31B.pdf",
+      "downloaded": true,
+      "pages": 1052,
+      "glossaryEntries": 839,
+      "indexEntries": 1782,
+      "pcgEntries": 0
+    },
+    {
+      "id": "FAA-H-8083-32B",
+      "title": "Aviation Maintenance Technician Handbook - Powerplant",
+      "file": "FAA-H-8083-32B.pdf",
+      "downloaded": true,
+      "pages": 500,
+      "glossaryEntries": 632,
+      "indexEntries": 935,
+      "pcgEntries": 0
+    },
+    {
+      "id": "PCG",
+      "title": "FAA Pilot/Controller Glossary",
+      "file": "PCG.pdf",
+      "downloaded": true,
+      "pages": 118,
+      "glossaryEntries": 0,
+      "indexEntries": 0,
+      "pcgEntries": 1338
+    }
+  ],
+  "perFile": {
+    "general_candidates.jsonl": {
+      "count": 4777,
+      "top": [
+        "Aircraft",
+        "Pressure",
+        "Current",
+        "Power",
+        "Temperature"
+      ],
+      "bottom": [
+        "Archimedes' principle",
+        "Buttock line (BL)",
+        "Capacitance (C)",
+        "Center of gravity range",
+        "Computer aided design drafting (CADD)"
+      ]
+    },
+    "airframe_candidates.jsonl": {
+      "count": 8441,
+      "top": [
+        "Control",
+        "flight",
+        "Systems",
+        "metal",
+        "flow"
+      ],
+      "bottom": [
+        "Ground-power unit (GPU)",
+        "Absolute pressure regulator",
+        "Absolute zero",
+        "Adverse yaw",
+        "Aeronautical Radio Incorporated (ARINC)"
+      ]
+    },
+    "powerplant_candidates.jsonl": {
+      "count": 4683,
+      "top": [
+        "engine",
+        "System",
+        "fuel",
+        "air",
+        "valve"
+      ],
+      "bottom": [
+        "Abradable strip",
+        "Abradable tip (compressor blade tip)",
+        "ACC",
+        "AD (ashless dispersant) oil",
+        "ADI (antidetonation injection) system"
+      ]
+    },
+    "acronym_candidates.jsonl": {
+      "count": 1003,
+      "top": [
+        "AIRCRAFT",
+        "AN",
+        "AIR",
+        "SPEED",
+        "TIME"
+      ],
+      "bottom": [
+        "CADD",
+        "BASA",
+        "FBO",
+        "GPU",
+        "GSE"
+      ]
+    }
+  },
+  "rejectedDuringExtraction": {
+    "terms": 100,
+    "acronyms": 2450
+  },
+  "domainVocabularySize": 4270,
+  "thresholds": {
+    "uni_min_freq": 25,
+    "bi_min_freq": 4,
+    "tri_min_freq": 2,
+    "require_domain_bigram": true,
+    "require_domain_trigram": true,
+    "acronym_standalone_min_freq": 1
+  }
+}

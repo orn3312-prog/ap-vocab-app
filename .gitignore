@@ -5,3 +5,13 @@ build/
 .env
 .env.local
 *.log
+
+# FAA source-acquisition artifacts: downloaded PDFs, large extracted text
+# dumps and the compiled Swift PDF extractor binary. Only the compact
+# candidate files under data/candidates/ are committed.
+data/raw/
+*.pdf
+
+# Python bytecode
+__pycache__/
+*.pyc
