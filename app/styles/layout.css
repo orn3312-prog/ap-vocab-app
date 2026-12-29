@@ -1,0 +1,510 @@
+/* ==========================================================================
+   A&P Vocab — App Shell Layout
+   Mobile (<768px): sticky header + bottom navigation bar.
+   Tablet/Desktop (>=768px): left sidebar + content column.
+   ========================================================================== */
+
+.app {
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "header"
+    "main";
+  min-height: 100dvh;
+  min-height: 100vh;
+}
+
+@supports (grid-template-rows: subgrid) {
+  /* no-op guard: keeps older engines on the simple model above */
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+.app-header {
+  grid-area: header;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: var(--surface-header);
+  color: var(--surface-header-text);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: inherit;
+}
+.app-header__brand:hover {
+  text-decoration: none;
+}
+
+.app-header__logo {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: linear-gradient(140deg, var(--sky-500), var(--navy-700));
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.app-header__logo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app-header__titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.app-header__title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.app-header__subtitle {
+  font-size: var(--text-2xs);
+  color: rgba(226, 232, 240, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-header__spacer {
+  flex: 1 1 auto;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.header-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(148, 163, 184, 0.12);
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.header-btn:hover {
+  background: rgba(148, 163, 184, 0.26);
+}
+.header-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.12);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.header-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--slate-400);
+  flex: 0 0 auto;
+}
+.header-status.is-online .header-status__dot {
+  background: var(--emerald-400);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+}
+.header-status.is-offline .header-status__dot {
+  background: var(--amber-400);
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar (tablet / desktop)
+   -------------------------------------------------------------------------- */
+.app-sidebar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .app {
+    grid-template-columns: var(--sidebar-width) 1fr;
+    grid-template-rows: var(--header-height) 1fr;
+    grid-template-areas:
+      "header header"
+      "sidebar main";
+  }
+
+  .app-sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    position: sticky;
+    top: var(--header-height);
+    align-self: start;
+    height: calc(100dvh - var(--header-height));
+    height: calc(100vh - var(--header-height));
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-3) var(--space-6);
+    background: var(--surface-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    color: var(--surface-sidebar-text);
+  }
+
+  .app-bottomnav {
+    display: none;
+  }
+}
+
+.sidebar__section-label {
+  padding: 0 var(--space-3);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.sidebar__footer {
+  margin-top: auto;
+  padding: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-2xs);
+  color: var(--text-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* --------------------------------------------------------------------------
+   Navigation items (shared by sidebar + bottom bar)
+   -------------------------------------------------------------------------- */
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.6rem var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+.nav-item__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+.nav-item__icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-item__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-item__badge {
+  margin-left: auto;
+  padding: 0.05em 0.45em;
+  border-radius: var(--radius-full);
+  background: var(--amber);
+  color: #1c1206;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+/* --------------------------------------------------------------------------
+   Bottom navigation (mobile)
+   -------------------------------------------------------------------------- */
+.app-bottomnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  height: calc(var(--bottomnav-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface-nav);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-nav);
+}
+
+.app-bottomnav .nav-item {
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  padding: 0.35rem 0.15rem;
+  border-radius: 0;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+}
+.app-bottomnav .nav-item::before {
+  display: none;
+}
+.app-bottomnav .nav-item.is-active {
+  background: transparent;
+  color: var(--accent);
+}
+.app-bottomnav .nav-item.is-active .nav-item__icon {
+  transform: translateY(-1px);
+}
+.app-bottomnav .nav-item__badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 22px);
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Main content
+   -------------------------------------------------------------------------- */
+.app-main {
+  grid-area: main;
+  min-width: 0;
+  padding: var(--space-4) var(--space-4)
+    calc(var(--bottomnav-height) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .app-main {
+    padding: var(--space-6) var(--space-6) var(--space-12);
+  }
+}
+
+.view {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: view-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.view__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.view__title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+.view__desc {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* Stat grid used by the dashboard */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+.stat__label {
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.stat__value {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-black);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.stat--accent {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft), transparent 140%);
+}
+.stat--amber {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, var(--amber-soft), transparent 140%);
+}
+.stat--success {
+  border-color: var(--success);
+  background: linear-gradient(180deg, var(--success-soft), transparent 140%);
+}
+
+/* Two column helper for wider screens */
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+@media (min-width: 900px) {
+  .grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Definition list used in settings / placeholders */
+.kv-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.kv-list dt {
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+}
+.kv-list dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+/* --------------------------------------------------------------------------
+   Loading / skeleton
+   -------------------------------------------------------------------------- */
+.skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--bg-inset) 25%,
+    var(--bg-sunken) 37%,
+    var(--bg-inset) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+  height: 14px;
+}
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: spin 0.7s linear infinite;
+  flex: 0 0 auto;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print
+   -------------------------------------------------------------------------- */
+@media print {
+  .app-sidebar,
+  .app-bottomnav,
+  .app-header__actions,
+  .toast-region {
+    display: none !important;
+  }
+  .app-main {
+    padding: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The bottom bar only exists on small screens. This rule must come last so it
+   wins over the base `.app-bottomnav { display: grid }` declaration above.
+   -------------------------------------------------------------------------- */
+@media (min-width: 768px) {
+  .app-bottomnav {
+    display: none;
+  }
+}
