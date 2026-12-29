@@ -1,107 +1,155 @@
 {
-  "version": "p1-dab9aa80106c",
-  "totalCount": 2386,
+  "version": "p1-5b4a9b8b1a60",
+  "totalCount": 6377,
   "chunkSize": 500,
   "chunks": [
     {
       "id": "chunk-000",
       "path": "chunks/chunk-000.json",
       "count": 500,
-      "sha256": "a7c6ad4e982d4a14d82dbc86df2ebc6bab8022137d0b9795e607d9b54226d699"
+      "sha256": "1578bf90a7fa24f5f63a39d80b3e8d3d0f47a182c8ec20fc4ec218e6e7bc05f0"
     },
     {
       "id": "chunk-001",
       "path": "chunks/chunk-001.json",
       "count": 500,
-      "sha256": "539d96021d85ecaaaee9f3a82ff07a22a2dcb4c6a94e75571e984555482f81db"
+      "sha256": "f19572345ac37e02a2859c808fffdc9a87d8388d18bf4a82a1217d117e4b73df"
     },
     {
       "id": "chunk-002",
       "path": "chunks/chunk-002.json",
       "count": 500,
-      "sha256": "9f416bb460a71a13ef69264b052a6c27c48d8a6a233212da2bcf2745964a30c0"
+      "sha256": "b2f1313e003408861adf211006c162c0654593cedf8f13676704b07a13aa7095"
     },
     {
       "id": "chunk-003",
       "path": "chunks/chunk-003.json",
       "count": 500,
-      "sha256": "c3ab4aa1c8e6991c2e33e555b0fe3507240fc216bdabe5aff4d2a26935f62955"
+      "sha256": "f692259a6cacdd06918cd4987f030cf9da998dd3e8185ffbcff7e846c27a12b8"
     },
     {
       "id": "chunk-004",
       "path": "chunks/chunk-004.json",
-      "count": 386,
-      "sha256": "76da71f6ac2d2be3ab54bd3c27fe8e9854356168b2d1465c818ed971f30d849f"
+      "count": 500,
+      "sha256": "4c42c3fd318d081ab8b6961235c25a19cb7735b0f08d05f0bca84d127dc15deb"
+    },
+    {
+      "id": "chunk-005",
+      "path": "chunks/chunk-005.json",
+      "count": 500,
+      "sha256": "b6d32f371989707385d6cda9a9a3cc30d3b853abfcd363dcf6347732ca3028e8"
+    },
+    {
+      "id": "chunk-006",
+      "path": "chunks/chunk-006.json",
+      "count": 500,
+      "sha256": "6c0267849291a6e53db16d8bbec10accb1b32442c4ba81cdb0df95bc7f560d9c"
+    },
+    {
+      "id": "chunk-007",
+      "path": "chunks/chunk-007.json",
+      "count": 500,
+      "sha256": "8abbb16f2b425b8e9aaa8fc0deaf55380b64e6583407875167bca80f9754447d"
+    },
+    {
+      "id": "chunk-008",
+      "path": "chunks/chunk-008.json",
+      "count": 500,
+      "sha256": "ceabc52995d7a8b80ddd304c7ba227994ddbb4402db30ab2d4e00c1ab84a98e5"
+    },
+    {
+      "id": "chunk-009",
+      "path": "chunks/chunk-009.json",
+      "count": 500,
+      "sha256": "a29d25e821aa3ac0984b7f3ced6b285e2eca6fd37c14c41c2c08b02ff32ab28e"
+    },
+    {
+      "id": "chunk-010",
+      "path": "chunks/chunk-010.json",
+      "count": 500,
+      "sha256": "d6f9cf4e8a8b60d137b445d59ad6df27e4de5d819cdbc25f5caa7b42e0c13d69"
+    },
+    {
+      "id": "chunk-011",
+      "path": "chunks/chunk-011.json",
+      "count": 500,
+      "sha256": "69fefaa1940bdb6c399ac300f71fded1d33017686c175b99eb132ed8cb1b0821"
+    },
+    {
+      "id": "chunk-012",
+      "path": "chunks/chunk-012.json",
+      "count": 377,
+      "sha256": "d70141c0dc3dac09140a9159694fe48d209a6a7def29172180ebdd867c5e651f"
     }
   ],
   "indexPath": "index.json",
   "taxonomyPath": "taxonomy.json",
   "stats": {
     "bySubject": {
-      "Airframe": 852,
-      "General": 840,
-      "Powerplant": 848
+      "Airframe": 2892,
+      "General": 1840,
+      "Powerplant": 1851
     },
     "byType": {
-      "acronym": 368,
+      "acronym": 383,
       "phrase": 1,
       "regulation": 2,
-      "term": 1996,
-      "tool": 19
+      "term": 5935,
+      "tool": 56
     },
     "byTier": {
-      "core": 992,
-      "standard": 1047,
-      "advanced": 347
+      "core": 1490,
+      "standard": 2999,
+      "advanced": 1888
     },
     "byAta": {
-      "ATA 00": 384,
-      "ATA 05": 45,
-      "ATA 06": 23,
-      "ATA 07": 24,
-      "ATA 08": 41,
-      "ATA 09": 11,
-      "ATA 10": 12,
+      "ATA 00": 907,
+      "ATA 05": 53,
+      "ATA 06": 37,
+      "ATA 07": 25,
+      "ATA 08": 68,
+      "ATA 09": 20,
+      "ATA 10": 15,
       "ATA 11": 13,
-      "ATA 12": 22,
-      "ATA 20": 56,
-      "ATA 21": 38,
-      "ATA 22": 18,
-      "ATA 23": 36,
-      "ATA 24": 153,
-      "ATA 25": 24,
-      "ATA 26": 29,
-      "ATA 27": 59,
-      "ATA 28": 44,
-      "ATA 29": 47,
-      "ATA 30": 33,
-      "ATA 31": 40,
-      "ATA 32": 55,
-      "ATA 33": 22,
-      "ATA 34": 54,
-      "ATA 35": 26,
-      "ATA 36": 24,
-      "ATA 38": 14,
-      "ATA 49": 44,
-      "ATA 51": 149,
-      "ATA 52": 16,
-      "ATA 53": 22,
+      "ATA 12": 32,
+      "ATA 20": 63,
+      "ATA 21": 70,
+      "ATA 22": 36,
+      "ATA 23": 66,
+      "ATA 24": 528,
+      "ATA 25": 49,
+      "ATA 26": 72,
+      "ATA 27": 113,
+      "ATA 28": 98,
+      "ATA 29": 115,
+      "ATA 30": 88,
+      "ATA 31": 100,
+      "ATA 32": 179,
+      "ATA 33": 43,
+      "ATA 34": 231,
+      "ATA 35": 54,
+      "ATA 36": 48,
+      "ATA 38": 51,
+      "ATA 49": 46,
+      "ATA 51": 1197,
+      "ATA 52": 19,
+      "ATA 53": 67,
       "ATA 54": 36,
-      "ATA 55": 16,
-      "ATA 56": 15,
-      "ATA 57": 33,
-      "ATA 61": 60,
-      "ATA 70": 47,
-      "ATA 71": 33,
-      "ATA 72": 129,
-      "ATA 73": 64,
-      "ATA 74": 51,
+      "ATA 55": 28,
+      "ATA 56": 18,
+      "ATA 57": 93,
+      "ATA 61": 189,
+      "ATA 70": 52,
+      "ATA 71": 44,
+      "ATA 72": 612,
+      "ATA 73": 127,
+      "ATA 74": 138,
       "ATA 75": 56,
-      "ATA 76": 55,
-      "ATA 77": 60,
-      "ATA 78": 50,
-      "ATA 79": 51,
-      "ATA 80": 52
+      "ATA 76": 67,
+      "ATA 77": 67,
+      "ATA 78": 75,
+      "ATA 79": 207,
+      "ATA 80": 65
     }
   }
 }

@@ -1,7 +1,7 @@
 {
-  "recordsIn": 2540,
-  "recordsOut": 2386,
-  "duplicatesMerged": 154,
+  "recordsIn": 6586,
+  "recordsOut": 6377,
+  "duplicatesMerged": 209,
   "conflicts": [
     {
       "key": {
@@ -4700,6 +4700,2090 @@
     },
     {
       "key": {
+        "term": "differential pressure",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 21"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "공조·가압"
+        ],
+        "koMeaning": [
+          "차압; 두 압력의 차이",
+          "비행 중 객실 벽을 가로지르는 기압 차이를 psi 단위로 나타내는 계량 값"
+        ],
+        "enDefinition": [
+          "The difference between two pressures.",
+          "The indicated pressure difference across the cabin walls, read on the differential pressure gauge in psi."
+        ],
+        "exampleEn": [
+          "The cabin differential pressure loads the fuselage skin and frames in flight.",
+          "The differential pressure gauge must be zeroed before comparing it with the cabin altitude readout."
+        ],
+        "exampleKo": [
+          "비행 중 캐빈 차압이 동체 스킨과 프레임에 하중을 가한다.",
+          "차압 게이지는 객실 고도 판독과 비교하기 전에 영점을 맞춰야 한다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:22",
+        "data/batches/airframe/airframe-wave3.jsonl:6"
+      ]
+    },
+    {
+      "key": {
+        "term": "riveting",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "리벷팅; 리벷트로 조립하는 공법",
+          "리베팅 (riveting)"
+        ],
+        "enDefinition": [
+          "The process of permanently joining parts with rivets by forming a shop head on the protruding shank.",
+          "Permanent joining of parts using rivets."
+        ],
+        "exampleEn": [
+          "Riveting was performed from the center of the joint outward to control distortion.",
+          "Riveting is the most common method of joining aircraft structure."
+        ],
+        "exampleKo": [
+          "변형을 제어하기 위해 조인트 중앙에서 바깥 방향으로 리벷팅했다.",
+          "리베팅은 항공기 구조를 접합하는 가장 일반적인 방법이다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:28",
+        "data/batches/general/general-wave2.jsonl:952"
+      ]
+    },
+    {
+      "key": {
+        "term": "polishing",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "연마; 표면을 매끈하게 갈림",
+          "연마 광택 (polishing)"
+        ],
+        "enDefinition": [
+          "The rubbing of a surface with abrasive or compound to produce a smooth, glossy finish.",
+          "Rubbing a surface with fine abrasive to produce a smooth, bright finish."
+        ],
+        "exampleEn": [
+          "Polishing the dope finish brought out a high luster on the covering.",
+          "Polishing removes minor scratches and restores surface finish."
+        ],
+        "exampleKo": [
+          "도프 마감을 연마하여 피복에 높은 광택을 냈다.",
+          "광택은 미세한 스크래치를 제거하고 표면 마감을 복구한다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:57",
+        "data/batches/general/general-wave2.jsonl:943"
+      ]
+    },
+    {
+      "key": {
+        "term": "pressure plate",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 32"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "착륙장치"
+        ],
+        "koMeaning": [
+          "압력 플레이트; 패치를 누르는 지지판",
+          "다중 원판 브레이크에서 라이닝에 압력을 가하는 강한 강철 플레이트"
+        ],
+        "enDefinition": [
+          "A flat plate used to apply even pressure across a patch or glue joint during curing.",
+          "A strong heavy plate in a multiple-disc brake that is forced against the friction discs to create braking torque."
+        ],
+        "exampleEn": [
+          "A pressure plate of thicker plywood was centered over the patch and clamped.",
+          "The pressure plate transfers hydraulic piston force evenly across the stack of discs and linings."
+        ],
+        "exampleKo": [
+          "두꺼운 합판의 압력 플레이트를 패치 중앙에 놓고 집게로 조였다.",
+          "가압 플레이트는 유압 피스톤의 힘을 원판과 라이닝 적층에 고르게 전달한다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:69",
+        "data/batches/airframe/airframe-wave3.jsonl:283"
+      ]
+    },
+    {
+      "key": {
+        "term": "solution heat treatment",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "용체 열처리; 고온 용해 처리",
+          "고용체 열처리 (solution heat treatment)"
+        ],
+        "enDefinition": [
+          "A type of heat treatment in which the metal is heated in a furnace until it has a uniform temperature throughout.",
+          "A heat treatment that dissolves alloying elements into a solid solution."
+        ],
+        "exampleEn": [
+          "Solution heat treatment dissolves the alloying elements before quenching and aging.",
+          "Solution heat treatment is followed by quenching and aging."
+        ],
+        "exampleKo": [
+          "용체 열처리는 담금질과 시효 전에 합금 성분을 용해시킨다.",
+          "고용체 열처리 후에는 담금과 시효가 이어진다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:73",
+        "data/batches/general/general-wave2.jsonl:964"
+      ]
+    },
+    {
+      "key": {
+        "term": "filler metal",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "충전 금속; 용·구연 충전 재료",
+          "필러 금속 (filler metal)"
+        ],
+        "enDefinition": [
+          "The metal added to a weld or braze joint to build up the connection.",
+          "Metal added as filler in welding or brazing to join base metals."
+        ],
+        "exampleEn": [
+          "Select the appropriate filler metal that is compatible with the base metal.",
+          "The correct filler metal must be selected for the base metals."
+        ],
+        "exampleKo": [
+          "모재에 맞는 적절한 충전 금속을 선택한다.",
+          "기저 금속에 따라 올바른 필러 금속을 선택해야 한다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:83",
+        "data/batches/general/general-wave2.jsonl:886"
+      ]
+    },
+    {
+      "key": {
+        "term": "foreign object",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "이물질; 기체의 일부가 아니어서 내부에 남아 있으면 구조나 계통을 손상시키는 물체",
+          "이물 (foreign object)"
+        ],
+        "enDefinition": [
+          "Any object not part of the airplane, such as a dropped bolt or loose hardware left in a cavity, that can damage structure or systems.",
+          "An object not normally part of the aircraft that could cause damage if left inside or around it."
+        ],
+        "exampleEn": [
+          "A foreign object left in the wing cavity was found during the post maintenance inspection.",
+          "A foreign object left in the engine could cause serious damage."
+        ],
+        "exampleKo": [
+          "정비 후 점검에서 날개 내부 공간에 남아 있던 이물질이 발견되었다.",
+          "엔진에 남겨진 이물은 심각한 손상을 일으킬 수 있다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:94",
+        "data/batches/general/general-wave2.jsonl:220"
+      ]
+    },
+    {
+      "key": {
+        "term": "eye protection",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "안경 보호; 눈 보호구",
+          "눈 보호구 (eye protection)"
+        ],
+        "enDefinition": [
+          "Safety glasses or goggles worn to protect the eyes from flying particles and chemicals.",
+          "Protective equipment such as safety glasses or goggles that shields the eyes from hazards."
+        ],
+        "exampleEn": [
+          "Eye protection is mandatory when grinding or drilling metal.",
+          "Eye protection is required when grinding or cutting metal."
+        ],
+        "exampleKo": [
+          "금속 연마 또는 드릴링 시 안경 보호가 의무이다.",
+          "금속을 갈거나 절단할 때 눈 보호구가 필요하다."
+        ],
+        "tier": [
+          "standard",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:111",
+        "data/batches/general/general-wave2.jsonl:186"
+      ]
+    },
+    {
+      "key": {
+        "term": "gravity feed",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 28"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "연료"
+        ],
+        "koMeaning": [
+          "중량 급유; 중력으로 공급되는 방식",
+          "펌프 없이 중력만으로 연료를 공급하는 방식"
+        ],
+        "enDefinition": [
+          "A spray gun or cup design in which material flows to the gun by gravity.",
+          "Supplying fuel to the engine using gravity from tanks mounted above the engine, without a pump."
+        ],
+        "exampleEn": [
+          "The gravity feed cup holds a small amount of finish for touchup work.",
+          "Gravity feed is the backup mode if the electric fuel pump fails in flight."
+        ],
+        "exampleKo": [
+          "중량 급유 컵은 보수 작업을 위한 소량의 도료를 담는다.",
+          "중력 공급은 비행 중 전기 연료 펌프가 고장났을 때의 예비 모드다."
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:113",
+        "data/batches/airframe/airframe-wave3.jsonl:605"
+      ]
+    },
+    {
+      "key": {
+        "term": "stoddard solvent",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "스타다드 용제; 나프타와 비슷한 석유계 세정 및 희석 용제",
+          "스토다드 용제 (Stoddard solvent)"
+        ],
+        "enDefinition": [
+          "A petroleum product, similar to naphtha, used as a solvent and as a cleaning fluid in the shop.",
+          "A petroleum solvent used for dry cleaning and degreasing parts."
+        ],
+        "exampleEn": [
+          "Stoddard solvent was used to wash the brushes after the final dope coat.",
+          "Stoddard solvent is a common dry cleaning solvent."
+        ],
+        "exampleKo": [
+          "마지막 도프 도포 후 브러시를 세척하기 위해 스타다드 용제를 사용했다.",
+          "스토다드 용제는 일반적인 건식 세정 용제이다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:183",
+        "data/batches/general/general-wave2.jsonl:972"
+      ]
+    },
+    {
+      "key": {
+        "term": "high speed steel",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "고속 강; HSS 절삭공구 강",
+          "고속강 (high-speed steel)"
+        ],
+        "enDefinition": [
+          "A hard steel that retains its cutting edge at high temperatures, used for drill bits and reamers.",
+          "A tool steel that retains hardness at high temperatures, used for cutting tools."
+        ],
+        "exampleEn": [
+          "High-speed steel drill bits are commonly used for drilling metal structure.",
+          "High-speed steel tools can cut at speeds that would dull ordinary tools."
+        ],
+        "exampleKo": [
+          "고속 강 드릴 비트는 금속 구조 드릴링에 일반적이다.",
+          "고속강 공구는 일반 공구가 무뎌질 속도로 절삭할 수 있다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:198",
+        "data/batches/general/general-wave2.jsonl:905"
+      ]
+    },
+    {
+      "key": {
+        "term": "steel wool",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "강우울; 가늘게 갈린 철 가닥으로 만든 세척용 소재",
+          "스틸 울 (steel wool)"
+        ],
+        "enDefinition": [
+          "Fine steel wool used for cleaning and polishing; it must not be used on aluminum or magnesium structures.",
+          "Fine steel wool used for cleaning and polishing, which can embed and cause corrosion."
+        ],
+        "exampleEn": [
+          "Steel wool used on the magnesium housing left embedded particles that later corroded.",
+          "Do not use steel wool on aluminum, as particles cause corrosion."
+        ],
+        "exampleKo": [
+          "강우울은 마그네슘 부품을 닦을 때 사용하면 묻은 철분이 나중에 부식을 일으켰다.",
+          "알루미늄에는 스틸 울을 사용하지 마라, 입자가 부식을 일으킨다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:244",
+        "data/batches/general/general-wave2.jsonl:971"
+      ]
+    },
+    {
+      "key": {
+        "term": "surface finish",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "표면 마감; 가공면의 거칠기와 광택 등급",
+          "표면 마무리 (surface finish)"
+        ],
+        "enDefinition": [
+          "The specified texture or roughness of a machined surface, often given as a code on drawings and part markings.",
+          "The texture and quality of a surface produced by machining or finishing."
+        ],
+        "exampleEn": [
+          "The sleeve drawing lists a material code and a surface finish code together.",
+          "A good surface finish reduces friction and corrosion risk."
+        ],
+        "exampleKo": [
+          "슬리브 도면에는 소재 코드와 표면 마감 코드가 함께 적혀 있다.",
+          "올바른 표면 마무리는 마찰과 부식 위험을 줄인다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:278",
+        "data/batches/general/general-wave2.jsonl:485"
+      ]
+    },
+    {
+      "key": {
+        "term": "wing nut",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "윙 너트; 손조임 너트",
+          "윙 너트 (wing nut)"
+        ],
+        "enDefinition": [
+          "A nut with wings that can be tightened by hand without tools.",
+          "A nut with two large wings for hand tightening without a tool."
+        ],
+        "exampleEn": [
+          "The wing nut allowed the cover to be removed by hand.",
+          "A wing nut can be tightened and loosened by hand."
+        ],
+        "exampleKo": [
+          "윙 너트로 덮개를 손으로 제거할 수 있었다.",
+          "윙 너트는 손으로 조이고 풀 수 있다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:282",
+        "data/batches/general/general-wave2.jsonl:996"
+      ]
+    },
+    {
+      "key": {
+        "term": "filiform corrosion",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "사필 부식; 실 모양으로 뻗어 나가는 부식",
+          "사상 부식 (filiform corrosion)"
+        ],
+        "enDefinition": [
+          "A form of underfilm corrosion that grows in thin, threadlike worm-like paths beneath paint or other coatings.",
+          "Thread-like corrosion that spreads under paint coatings on aluminum."
+        ],
+        "exampleEn": [
+          "Filiform corrosion spread beneath the topcoat in long threadlike trails.",
+          "Filiform corrosion appears as thin threads under the paint film."
+        ],
+        "exampleKo": [
+          "사필 부식이 상도 아래로 실처럼 긴 자국을 그리며 퍼졌다.",
+          "사상 부식은 도료 막 아래 가는 실 모양으로 나타난다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:302",
+        "data/batches/general/general-wave2.jsonl:885"
+      ]
+    },
+    {
+      "key": {
+        "term": "protective clothing",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "보호복; 작업 보호 의상",
+          "보호복 (protective clothing)"
+        ],
+        "enDefinition": [
+          "Clothing worn to protect the body from chemicals, heat, or injury during maintenance.",
+          "Clothing worn to protect the body from hazards such as chemicals, sparks, or heat."
+        ],
+        "exampleEn": [
+          "Protective clothing and gloves are required when handling solvents.",
+          "Protective clothing must be worn when handling corrosive fluids."
+        ],
+        "exampleKo": [
+          "용제를 취급할 때 보호복과 장갑이 필요하다.",
+          "부식성 유체를 취급할 때 보호복을 착용해야 한다."
+        ],
+        "tier": [
+          "advanced",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:321",
+        "data/batches/general/general-wave2.jsonl:386"
+      ]
+    },
+    {
+      "key": {
+        "term": "protective equipment",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "보호 장비; 안전 장비",
+          "보호 장비 (protective equipment)"
+        ],
+        "enDefinition": [
+          "Gear such as gloves, goggles, and respirators worn to protect the worker.",
+          "Equipment such as gloves, goggles, and masks worn to protect the worker."
+        ],
+        "exampleEn": [
+          "The mechanic donned protective equipment before mixing the chemicals.",
+          "Protective equipment is required when grinding or welding."
+        ],
+        "exampleKo": [
+          "정비사는 화학 물질을 섞기 전에 보호 장비를 착용했다.",
+          "갈거나 용접할 때 보호 장비가 필요하다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:322",
+        "data/batches/general/general-wave2.jsonl:387"
+      ]
+    },
+    {
+      "key": {
+        "term": "weld bead",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "용접심; 용접부가 형성한 용융 금속의 도드라진 부분",
+          "용접 비드 (weld bead)"
+        ],
+        "enDefinition": [
+          "The ridge of weld metal left along a joint after a weld pass, whose shape affects joint strength and appearance.",
+          "The ridge of weld metal deposited along a joint during welding."
+        ],
+        "exampleEn": [
+          "Each weld bead was checked for uniform size, ripple, and fusion with the base metal.",
+          "A consistent weld bead indicates proper welding technique."
+        ],
+        "exampleKo": [
+          "각 용접심은 균일한 크기, 물결무늬, 모재 용착 여부를 점검했다.",
+          "일관된 용접 비드는 올바른 용접 기술을 나타낸다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:339",
+        "data/batches/general/general-wave2.jsonl:994"
+      ]
+    },
+    {
+      "key": {
+        "term": "mineral spirits",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "미네랄 스피리츠; 증류한 석유계 용제, 희석과 세척용",
+          "미네랄 스피릿 (mineral spirits)"
+        ],
+        "enDefinition": [
+          "A petroleum distillate solvent used to thin oil based finishes and to clean brushes and spray equipment.",
+          "A petroleum solvent used for cleaning and thinning paints and varnishes."
+        ],
+        "exampleEn": [
+          "Type II cleaner is a concentrate that must be diluted with mineral spirits and water.",
+          "Mineral spirits are used to thin the paint for spraying."
+        ],
+        "exampleKo": [
+          "2형 세정액은 미네랄 스피리츠와 물로 희석해야 하는 농축액이다.",
+          "미네랄 스피릿은 분무용 페인트를 묽게 하는 데 쓰인다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:476",
+        "data/batches/general/general-wave2.jsonl:331"
+      ]
+    },
+    {
+      "key": {
+        "term": "heat affected zone",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 51",
+          "ATA 00"
+        ],
+        "topic": [
+          "구조 표준 정비관행",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "열영향역; HAZ",
+          "열영향부 (heat-affected zone)"
+        ],
+        "enDefinition": [
+          "The region of base metal adjacent to a weld that has had its properties altered by weld heat.",
+          "The region of base metal next to a weld whose properties were changed by the welding heat."
+        ],
+        "exampleEn": [
+          "The heat affected zone of aluminum alloy may be more susceptible to corrosion.",
+          "The heat-affected zone of a weld can be weaker than the base metal."
+        ],
+        "exampleKo": [
+          "알루미늄 합금의 열영향역은 부식에 더 민감할 수 있다.",
+          "용접의 열영향부는 모재보다 연약할 수 있다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:603",
+        "data/batches/general/general-wave2.jsonl:257"
+      ]
+    },
+    {
+      "key": {
+        "term": "pitting corrosion",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "점 부식; 표면에 구멍을 내는 부식",
+          "점식 부식 (pitting corrosion)"
+        ],
+        "enDefinition": [
+          "Localized corrosion in which small holes or pits form on a metal surface while the surrounding area remains largely unaffected.",
+          "Localized corrosion that forms small holes or pits in a metal surface."
+        ],
+        "exampleEn": [
+          "Pitting corrosion left deep pits that served as crack initiation sites.",
+          "Pitting corrosion can weaken a part with little overall material loss."
+        ],
+        "exampleKo": [
+          "점 부식으로 남은 깊은 구멍이 균열 발생점이 되었다.",
+          "점식 부식은 전체 물질 손실이 적어도 부품을 약화시킬 수 있다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:632",
+        "data/batches/general/general-wave2.jsonl:941"
+      ]
+    },
+    {
+      "key": {
+        "term": "parent metal",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "모재; 용접되는 금속",
+          "모재 (parent metal)"
+        ],
+        "enDefinition": [
+          "The metal being welded, the base metal that fuses with the filler to form the joint.",
+          "The base metal being joined, as distinguished from filler or weld metal."
+        ],
+        "exampleEn": [
+          "Before welding, the parent metal on both sides of the joint was cleaned to bright metal.",
+          "The parent metal must be cleaned before welding."
+        ],
+        "exampleKo": [
+          "용접 전 조립 양쪽의 모재를 밝은 금속 상태까지 세정했다.",
+          "모재는 용접 전에 세척해야 한다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave2.jsonl:712",
+        "data/batches/general/general-wave2.jsonl:935"
+      ]
+    },
+    {
+      "key": {
+        "term": "pressure differential",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 21",
+          "ATA 72"
+        ],
+        "topic": [
+          "공조·가압",
+          "동력장치 일반"
+        ],
+        "koMeaning": [
+          "비행 중 동체에 작용하는 기체 내외부 기압의 차이를 뜻하는 값",
+          "계통 내 두 지점의 압력에서 나타나는 차이"
+        ],
+        "enDefinition": [
+          "The difference between the inside and outside air pressure acting on the aircraft fuselage during flight.",
+          "The difference between pressures read at two points in a system."
+        ],
+        "exampleEn": [
+          "Cruising at flight level three five zero produces a pressure differential of roughly eight pounds per square inch.",
+          "Differential pressure is the difference between two pressures in a system."
+        ],
+        "exampleKo": [
+          "비행등급 350 순항은 약 8psi의 차압을 발생시킨다.",
+          "차압은 계통 내 두 압력의 차이이다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:5",
+        "data/batches/powerplant/powerplant-wave2.jsonl:381"
+      ]
+    },
+    {
+      "key": {
+        "term": "contamination control",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 21",
+          "ATA 00"
+        ],
+        "topic": [
+          "공조·가압",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "객실 공급 공기 중의 오염물질·악취·미생물을 여과하거나 관리하는 기능",
+          "오염 관리 (contamination control)"
+        ],
+        "enDefinition": [
+          "Features that filter or control contaminants, odor, and microbes in the air supplied to the cabin.",
+          "Practices that prevent harmful substances such as dirt, chips, or chemicals from entering a system."
+        ],
+        "exampleEn": [
+          "Regular filter changes keep contamination control effective and protect passenger air quality.",
+          "Contamination control keeps debris out of hydraulic and fuel systems."
+        ],
+        "exampleKo": [
+          "정기 필터 교체는 오염 제어를 효과적으로 유지하며 승객 공기질을 보호한다.",
+          "오염 관리는 이물질을 유압 및 연료 계통에 유입되지 않게 한다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:24",
+        "data/batches/general/general-wave2.jsonl:118"
+      ]
+    },
+    {
+      "key": {
+        "term": "voltage divider",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "두 저항이 직렬로 연결되어 입력 전압을 나누는 회로",
+          "전압 분배기 (voltage divider)"
+        ],
+        "enDefinition": [
+          "A pair of resistors in series that produces an output voltage equal to a fraction of the applied input voltage.",
+          "A circuit of series resistors that produces a fraction of the applied voltage."
+        ],
+        "exampleEn": [
+          "The voltage divider feeds a small sample of the bus voltage to the voltmeter sensing circuit.",
+          "A potentiometer is used to obtain a variable voltage from a fixed voltage."
+        ],
+        "exampleKo": [
+          "전압 분배기는 버스 전압의 일부 시료만을 전압계 감지 회로에 공급한다.",
+          "포트메터는 고정 전압에서 가변 전압을 얻는 데 쓰인다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:117",
+        "data/batches/general/general-wave2.jsonl:811"
+      ]
+    },
+    {
+      "key": {
+        "term": "kirchhoffs current law",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "어떤 접점에 들어온 전류의 합과 나가는 전류의 합이 같다는 법칙",
+          "키르히호프 전류 법칙 (Kirchhoff's current law)"
+        ],
+        "enDefinition": [
+          "The principle that the total current entering any junction in a circuit equals the total current leaving it.",
+          "The sum of currents entering a junction equals the sum of currents leaving it."
+        ],
+        "exampleEn": [
+          "Applying Kirchhoff's Current Law, the branch currents add up to exactly the total line current.",
+          "Kirchhoff's current law is based on the conservation of charge."
+        ],
+        "exampleKo": [
+          "키르히호프 전류 법칙을 적용하면 각 지점 전류의 합이 총 선로 전류와 정확히 일치한다.",
+          "키르히호프 전류 법칙은 전하 보존에 기반한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:118",
+        "data/batches/general/general-wave2.jsonl:725"
+      ]
+    },
+    {
+      "key": {
+        "term": "series parallel circuit",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "직렬과 병렬 연결이 섞여서 구성된 복합 회로",
+          "직렬-병렬 회로 (series-parallel circuit)"
+        ],
+        "enDefinition": [
+          "A combination circuit containing both series and parallel branches, analyzed by reducing it step by step.",
+          "A combination circuit containing both series and parallel connections."
+        ],
+        "exampleEn": [
+          "The lighting system is a series-parallel circuit with lamps grouped in parallel across each branch.",
+          "Power in a series-parallel circuit is found by combining the resistor groups."
+        ],
+        "exampleKo": [
+          "조명 체계는 각 지점에 램프가 병렬로 묶인 직병렬 회로이다.",
+          "직렬-병렬 회로의 전력은 저항 그룹을 결합하여 구한다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:119",
+        "data/batches/general/general-wave2.jsonl:784"
+      ]
+    },
+    {
+      "key": {
+        "term": "static electricity",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "표면에 전하가 쌓여 방전 전까지 움직이지 않는 정지 전기 현상",
+          "정체 전기 (static electricity)"
+        ],
+        "enDefinition": [
+          "The buildup of electric charge on a surface that remains at rest until it discharges, often seen as a spark.",
+          "An accumulation of electric charge on the surface of an insulator."
+        ],
+        "exampleEn": [
+          "Static electricity from fuel flow can ignite vapors, so bonding straps are fitted to the panels.",
+          "Static electricity can discharge as a spark near a fuel vent."
+        ],
+        "exampleKo": [
+          "연료 유동에서 발생한 정전기가 증기를 점화할 수 있어 패널에 본딩 스트랩이 장착된다.",
+          "정체 전기는 연료 벤트 근처에서 스파크로 방전될 수 있다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:131",
+        "data/batches/general/general-wave2.jsonl:797"
+      ]
+    },
+    {
+      "key": {
+        "term": "differential relay",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "두 지점 간의 전위 차이를 감지하여 동작하는 보호 계전기",
+          "차동 계전기 (differential relay)"
+        ],
+        "enDefinition": [
+          "A protective relay that operates when the difference between two currents or voltages exceeds a set value.",
+          "A relay that operates when the difference between two currents exceeds a set value."
+        ],
+        "exampleEn": [
+          "The differential relay tripped the generator breaker when an internal winding fault appeared.",
+          "The differential relay switch protects against ground faults."
+        ],
+        "exampleKo": [
+          "권선 내부에 고장이 발생하자 차동 계전기가 발전기 차단기를 트립시켰다.",
+          "차동 계전기 스위치는 대지 고장을 보호한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:157",
+        "data/batches/general/general-wave2.jsonl:677"
+      ]
+    },
+    {
+      "key": {
+        "term": "rotary inverter",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "회전하는 기계식 변환기로 직류를 교류로 바꾸는 장치",
+          "회전식 인버터 (rotary inverter)"
+        ],
+        "enDefinition": [
+          "A motor-generator based inverter that converts DC input into AC output using a rotating machine.",
+          "A device that converts DC to AC using a motor-driven set of electromagnets."
+        ],
+        "exampleEn": [
+          "The rotary inverter added weight and maintenance, which is why newer aircraft use static designs.",
+          "A permanent magnet rotary inverter converts DC to single-phase AC."
+        ],
+        "exampleKo": [
+          "회전식 인버터는 무게와 유지보수를 더했기에 최근 기체는 정적 설계를 쓴다.",
+          "영구 자석 회전식 인버터는 DC를 단상 AC로 변환한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:175",
+        "data/batches/general/general-wave2.jsonl:775"
+      ]
+    },
+    {
+      "key": {
+        "term": "armature reaction",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "전류가 흐르는 전기자 권선이 만들어내는 자기장이 주 자기장을 왜곡하는 현상",
+          "회전자 반작용 (armature reaction)"
+        ],
+        "enDefinition": [
+          "The distortion of the main magnetic field caused by the magnetic field set up by current in the armature.",
+          "The effect of the armature's magnetic field on the main magnetic field."
+        ],
+        "exampleEn": [
+          "Armature reaction weakens the effective field at high loads and shifts the neutral plane.",
+          "Armature reaction can distort the main field of a generator."
+        ],
+        "exampleKo": [
+          "전기자 반작용은 부하가 클 때 유효 자기장을 약화시키고 중성면을 이동시킨다.",
+          "회전자 반작용은 발전자의 주 자기장을 왜곡시킬 수 있다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:178",
+        "data/batches/general/general-wave2.jsonl:637"
+      ]
+    },
+    {
+      "key": {
+        "term": "wire gauge",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "전선의 굵기를 나타내는 번호로, 숫자가 클수록 가늘다",
+          "와이어 게이지 (wire gauge)"
+        ],
+        "enDefinition": [
+          "A numerical system indicating conductor size, where a higher number means a thinner wire.",
+          "A standard system for specifying the diameter of electrical wire."
+        ],
+        "exampleEn": [
+          "Replacing the wire gauge with a smaller one would raise resistance and overheat the insulation.",
+          "Wire gauge indicates the size of the conductor in the wiring diagram."
+        ],
+        "exampleKo": [
+          "더 가는 게이지의 전선으로 교체하면 저항이 올라가 절연이 과열된다.",
+          "와이어 게이지는 배선도에서 도체의 크기를 나타낸다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:210",
+        "data/batches/general/general-wave2.jsonl:816"
+      ]
+    },
+    {
+      "key": {
+        "term": "twisted pair",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 00"
+        ],
+        "topic": [
+          "전기 전력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "두 도체를 서로 꼬아 배치하여 잡음 유입을 줄이는 배선 방식",
+          "트위스트 페어 (twisted pair)"
+        ],
+        "enDefinition": [
+          "Two conductors twisted around each other so that induced noise cancels out along the pair.",
+          "Two conductors twisted together to reduce electromagnetic interference."
+        ],
+        "exampleEn": [
+          "The data lines are run as a twisted pair to reject electromagnetic interference.",
+          "Twisted pair wiring is used for data and signal lines."
+        ],
+        "exampleKo": [
+          "데이터 선로는 전자파 간섭을 없애기 위해 꼬인 쌍으로 배치되었다.",
+          "트위스트 페어 배선은 데이터 및 신호선에 사용된다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:214",
+        "data/batches/general/general-wave2.jsonl:524"
+      ]
+    },
+    {
+      "key": {
+        "term": "strain relief",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 00"
+        ],
+        "topic": [
+          "전기 전력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "전선 단부에 걸리는 인장력을 줄여주기 위한 지지 장치",
+          "응력 완화 (strain relief)"
+        ],
+        "enDefinition": [
+          "A device or clamp near a termination that prevents tension on the conductors from pulling the connections apart.",
+          "A design feature that prevents strain from being transferred to electrical connections."
+        ],
+        "exampleEn": [
+          "Proper strain relief at the plug keeps the wires from breaking at the solder joints.",
+          "Strain relief protects the solder joints from being pulled apart."
+        ],
+        "exampleKo": [
+          "플러그의 적절한 응력 완화 장치는 전선이 납 접합부에서 부러지는 것을 막는다.",
+          "응력 완화는 납땜 접점이 떨어지는 것을 방지한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:217",
+        "data/batches/general/general-wave2.jsonl:479"
+      ]
+    },
+    {
+      "key": {
+        "term": "ground fault",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 00"
+        ],
+        "topic": [
+          "전기 전력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "운전 중이 아닌 도체가 우연히 기체와 접촉하는 고장",
+          "대지 고장 (ground fault)"
+        ],
+        "enDefinition": [
+          "An unwanted connection between a current-carrying conductor and the aircraft structure or ground.",
+          "An unintended electrical connection between a live conductor and ground."
+        ],
+        "exampleEn": [
+          "A ground fault on the left bus tripped its protection and isolated the affected circuit.",
+          "A ground fault can cause current to flow where it is not intended."
+        ],
+        "exampleKo": [
+          "좌측 버스의 접지 고장은 보호 장치를 트립시켜 해당 회로를 격리했다.",
+          "대지 고장은 의도치 않은 곳에서 전류가 흐르게 할 수 있다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:225",
+        "data/batches/general/general-wave2.jsonl:239"
+      ]
+    },
+    {
+      "key": {
+        "term": "chassis ground",
+        "type": "term"
+      },
+      "fields": {
+        "koMeaning": [
+          "장치의 금속 프레임을 기체 구조물에 직접 접지하는 방식",
+          "섀시 접지 (chassis ground)"
+        ],
+        "enDefinition": [
+          "A grounding method in which the equipment case itself serves as the return connection to the structure.",
+          "Grounding a circuit to the metal frame or chassis of the equipment."
+        ],
+        "exampleEn": [
+          "The unit uses a chassis ground, so its mounting bolts must be clean and tight.",
+          "The chassis ground provides a common return path for the circuit."
+        ],
+        "exampleKo": [
+          "이 유닛은 차시 접지 방식을 쓰므로 장착 볼트가 깨끗하고 단단해야 한다.",
+          "섀시 접지는 회로의 공통 귀선 경로를 제공한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:227",
+        "data/batches/general/general-wave2.jsonl:652"
+      ]
+    },
+    {
+      "key": {
+        "term": "grommet",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 00"
+        ],
+        "topic": [
+          "전기 전력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "동체 관통부에 끼워 전선이 가장자리에 갈리는 것을 막는 고무 링",
+          "그로멧 (grommet)"
+        ],
+        "enDefinition": [
+          "A rubber or plastic ring fitted into a hole so wiring passing through is protected from sharp edges.",
+          "A ring, often of rubber, used to protect a wire or cable passing through a hole or edge."
+        ],
+        "exampleEn": [
+          "A missing grommet let the bundle chafe against the bulkhead until the insulation failed.",
+          "A rubber grommet protects the wiring where it passes through the panel."
+        ],
+        "exampleKo": [
+          "고무 링이 빠지면서 다발이 동체와 갈려 절연이 파손되기까지 했다.",
+          "고무 그로멧은 패널을 통과하는 배선을 보호한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:256",
+        "data/batches/general/general-wave2.jsonl:237"
+      ]
+    },
+    {
+      "key": {
+        "term": "strain gauge",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 00"
+        ],
+        "topic": [
+          "전기 전력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "구조물의 변형에 따라 저항이 변하는 측정 소자",
+          "스트레인 게이지 (strain gauge)"
+        ],
+        "enDefinition": [
+          "A sensing element whose electrical resistance changes with mechanical deformation, used in load cells.",
+          "A device whose electrical resistance changes with strain, used to measure deformation."
+        ],
+        "exampleEn": [
+          "Inside the load cell, a strain gauge measures the tiny deformation caused by the applied force.",
+          "A strain gauge measures the strain on a test specimen."
+        ],
+        "exampleKo": [
+          "부하 셀 내부는 스트레인 게이지가 가해진 힘으로 인한 미세 변형을 측정한다.",
+          "스트레인 게이지는 시험 시편의 변형을 측정한다."
+        ],
+        "tier": [
+          "advanced",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:260",
+        "data/batches/general/general-wave2.jsonl:477"
+      ]
+    },
+    {
+      "key": {
+        "term": "flashover",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 74"
+        ],
+        "topic": [
+          "전기 전력",
+          "마그네트 점화계통"
+        ],
+        "koMeaning": [
+          "절연체 표면으로 전기가 방전하며 트래킹 궤적을 만드는 현상",
+          "마그네트 디스트리뷰터의 고전압이 잘못된 단자로 점프하는 점화계통 고장"
+        ],
+        "enDefinition": [
+          "A disruptive discharge that occurs across the surface of an insulator, often leaving a conductive track behind.",
+          "An ignition malfunction in which high voltage in the magneto distributor jumps to the wrong terminal."
+        ],
+        "exampleEn": [
+          "Moisture and contamination can cause flashover across the polluted insulator surface.",
+          "Flashover from moisture weakens the spark at the correct plug."
+        ],
+        "exampleKo": [
+          "수분과 오염물은 오염된 절연체 표면의 플러오버를 일으킬 수 있다.",
+          "수분으로 인한 플래시오버는 올바른 플러그의 스파크를 약하게 한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:267",
+        "data/batches/powerplant/powerplant-wave2.jsonl:144"
+      ]
+    },
+    {
+      "key": {
+        "term": "pole shoe",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 24",
+          "ATA 79"
+        ],
+        "topic": [
+          "전기 전력",
+          "동력장치 일반"
+        ],
+        "koMeaning": [
+          "주극의 끝에 있어 자기장이 공극에 고르게 퍼지도록 하는 부분",
+          "발전자계 프레임에서 안쪽으로 뻗어 계자 권선이 감기는 부분"
+        ],
+        "enDefinition": [
+          "The enlarged end of a main pole that spreads the magnetic flux evenly across the air gap to the armature.",
+          "Inward extensions from the field frame of a generator around which the field coils are wound."
+        ],
+        "exampleEn": [
+          "A cracked pole shoe on the generator allowed uneven flux and reduced output.",
+          "The field coils are wound on the pole shoes of the generator frame."
+        ],
+        "exampleKo": [
+          "발전기 주극의 균열은 자기속을 불균등하게 만들어 출력을 줄였다.",
+          "계자 권선은 발전기 프레임의 극석에 감긴다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:269",
+        "data/batches/powerplant/powerplant-wave2.jsonl:176"
+      ]
+    },
+    {
+      "key": {
+        "term": "aircraft weighing",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 32",
+          "ATA 08"
+        ],
+        "topic": [
+          "착륙장치",
+          "수평·계량"
+        ],
+        "koMeaning": [
+          "기체 전체와 각 부위의 중량을 정확히 측정하는 작업",
+          "항공기 계량 (aircraft weighing)"
+        ],
+        "enDefinition": [
+          "The procedure of weighing an aircraft on scales to determine empty weight and center of gravity.",
+          "The process of determining the actual weight and center of gravity of an aircraft."
+        ],
+        "exampleEn": [
+          "Aircraft weighing is performed periodically to keep the empty weight records current.",
+          "Aircraft weighing is performed to establish accurate balance data."
+        ],
+        "exampleKo": [
+          "비행기 계량은 공중 중량 기록을 최신으로 유지하기 위해 주기적으로 수행된다.",
+          "항공기 계량은 정확한 균형 데이터를 확정하기 위해 수행된다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:395",
+        "data/batches/general/general-wave2.jsonl:568"
+      ]
+    },
+    {
+      "key": {
+        "term": "tare weight",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 32",
+          "ATA 08"
+        ],
+        "topic": [
+          "착륙장치",
+          "수평·계량"
+        ],
+        "koMeaning": [
+          "계량 시 저울 위에 놓이는 치크나 지상 잠금 장치 등의 중량",
+          "동중량 (tare weight)"
+        ],
+        "enDefinition": [
+          "The weight of items such as wheel chocks and ground locks left on the scales, subtracted during weighing.",
+          "The weight of containers or devices used with the item being weighed."
+        ],
+        "exampleEn": [
+          "Wheel chocks and ground locks left in place are examples of tare weight in weighing.",
+          "The tare weight of the chocks is subtracted from the total."
+        ],
+        "exampleKo": [
+          "제자리에 놓인 휠 치크와 지상 잠금 장치는 계량에서 타레 중량의 예이다.",
+          "초크의 동중량은 총량에서 뺀다."
+        ],
+        "tier": [
+          "advanced",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:396",
+        "data/batches/general/general-wave2.jsonl:589"
+      ]
+    },
+    {
+      "key": {
+        "term": "static pressure",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 34",
+          "ATA 72"
+        ],
+        "topic": [
+          "항법",
+          "동력장치 일반"
+        ],
+        "koMeaning": [
+          "정압관을 통해 감지되는 대기 압력으로, 고도계와 수직속도 계기자가 사용한다",
+          "움직이지 않는 유체의 압력"
+        ],
+        "enDefinition": [
+          "The undisturbed atmospheric pressure sensed through the static port, used by the altimeter and vertical speed indicator.",
+          "The pressure of an unmoving fluid."
+        ],
+        "exampleEn": [
+          "The altimeter senses only static pressure, so it can be calibrated by setting the known field elevation.",
+          "Static pressure is the pressure of the surrounding air."
+        ],
+        "exampleKo": [
+          "고도계는 정압만 감지하므로, 알려진 활주로 고도를 설정하여 보정할 수 있다.",
+          "정압은 주변 공기의 압력이다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:422",
+        "data/batches/powerplant/powerplant-wave2.jsonl:725"
+      ]
+    },
+    {
+      "key": {
+        "term": "full scale deflection",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 34",
+          "ATA 00"
+        ],
+        "topic": [
+          "항법",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "계기 바늘이 눈금의 최대 위치까지 이동하는 것으로, 지정된 각도 오차에 해당한다",
+          "만점 편차 (full-scale deflection)"
+        ],
+        "enDefinition": [
+          "The maximum movement of an instrument needle across its scale, corresponding to a specified angular error.",
+          "The maximum deflection of a meter pointer, corresponding to its full-scale reading."
+        ],
+        "exampleEn": [
+          "Full-scale deflection of the CDI means the aircraft is off the selected course by the specified distance.",
+          "The current needed for full-scale deflection is noted on the meter face."
+        ],
+        "exampleKo": [
+          "CDI의 만점 편차는 기체가 선택한 항로로부터 지정된 거리만큼 벗어났음을 의미한다.",
+          "만점 편차에 필요한 전류는 계기판에 표기되어 있다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:442",
+        "data/batches/general/general-wave2.jsonl:228"
+      ]
+    },
+    {
+      "key": {
+        "term": "valve plate",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 29",
+          "ATA 79"
+        ],
+        "topic": [
+          "유압동력",
+          "윤활계통과 엔진오일"
+        ],
+        "koMeaning": [
+          "실린더 블록과 맞닿아 유입과 토출 시점을 정하는 판형 부품",
+          "펌프나 모터 내부에서 오일 흐름을 제어하는 판형 밸브 부품"
+        ],
+        "enDefinition": [
+          "A precision plate with porting that meters fluid into and out of the pump cylinder bores.",
+          "A flat plate containing ports and check valves that directs the flow of fluid into and out of a pump or motor."
+        ],
+        "exampleEn": [
+          "A cracked valve plate sent high pressure fluid back into the inlet side.",
+          "The pushrod of the motor is pushed outward as oil is forced through the motor valve plate."
+        ],
+        "exampleKo": [
+          "금이 간 밸브 플레이트는 고압 유압유를 다시 흡입 측으로 되돌렸다.",
+          "오일이 모터 밸브 플레이트를 통과하여 밀려 나오면서 모터의 푸시로드가 바깥쪽으로 밀린다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:548",
+        "data/batches/powerplant/powerplant-wave2.jsonl:475"
+      ]
+    },
+    {
+      "key": {
+        "term": "mil h 5606",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 29",
+          "ATA 00"
+        ],
+        "topic": [
+          "유압동력",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "광물기 유압유의 미국 국방부 규격 번호",
+          "MIL-H-5606 유압유 (MIL-H-5606)"
+        ],
+        "enDefinition": [
+          "The U.S. military specification for a red mineral-base hydraulic fluid used in older aircraft.",
+          "A military-specification mineral-base hydraulic fluid, dyed red for identification."
+        ],
+        "exampleEn": [
+          "MIL-H-5606 must never be mixed with phosphate ester fluid in the same system.",
+          "MIL-H-5606 is a common hydraulic fluid in general aviation aircraft."
+        ],
+        "exampleKo": [
+          "MIL-H-5606은 인산에스터계 유압유와 같은 계통에서 절대 혼합되어서는 안 된다.",
+          "MIL-H-5606은 일반 항공기에서 일반적인 유압유이다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:556",
+        "data/batches/general/general-wave2.jsonl:330"
+      ]
+    },
+    {
+      "key": {
+        "term": "unusable fuel",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 28",
+          "ATA 12"
+        ],
+        "topic": [
+          "연료",
+          "서비싱 (정비 서비스)"
+        ],
+        "koMeaning": [
+          "펌프에 도달할 수 없는 사용불능 연료",
+          "사용 불가 연료 (unusable fuel)"
+        ],
+        "enDefinition": [
+          "The fuel that cannot be used because tank and line geometry prevents it from reaching the pumps.",
+          "Fuel that cannot be used by the engine because of tank or line design."
+        ],
+        "exampleEn": [
+          "The weight and balance sheet lists unusable fuel as a fixed allowance.",
+          "Unusable fuel is included in the standard empty weight."
+        ],
+        "exampleKo": [
+          "중량과 균형 시트는 사용불능 연료를 고정 값으로 기재한다.",
+          "사용 불가 연료는 표준 공중량에 포함된다."
+        ],
+        "tier": [
+          "core",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:637",
+        "data/batches/general/general-wave2.jsonl:616"
+      ]
+    },
+    {
+      "key": {
+        "term": "exhaust gas temperature",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 31",
+          "ATA 78"
+        ],
+        "topic": [
+          "표시·기록계",
+          "배기계통"
+        ],
+        "koMeaning": [
+          "터빈 배기가스의 온도를 표시하여 엔진 과열을 감시하는 매개변수",
+          "기관에서 배출되는 배기가스의 온도"
+        ],
+        "enDefinition": [
+          "Indicated temperature of the engine exhaust gas, a key limit parameter monitored on turbine engine gauges.",
+          "The temperature of the exhaust gases leaving the engine."
+        ],
+        "exampleEn": [
+          "Exhaust gas temperature exceeded the red line during the go-around, prompting an immediate shutdown review.",
+          "The exhaust gas temperature gauge is part of the engine instruments."
+        ],
+        "exampleKo": [
+          "곡절 중 배기가스 온도가 한계선을 넘어 즉시 정지 검토가 이루어졌다.",
+          "배기가스 온도 게이지는 기관 계기의 일부이다."
+        ],
+        "tier": [
+          "core",
+          "standard"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:747",
+        "data/batches/powerplant/powerplant-wave2.jsonl:375"
+      ]
+    },
+    {
+      "key": {
+        "term": "cylinder head temperature",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 31",
+          "ATA 72"
+        ],
+        "topic": [
+          "표시·기록계",
+          "왕복기관 계기"
+        ],
+        "koMeaning": [
+          "피스톤기 실린더 머리의 온도를 측정해 엔진 냉각 상태를 보여주는 매개변수",
+          "실린더 헤드의 열 상태를 나타내는 온도"
+        ],
+        "enDefinition": [
+          "Temperature sensed at a piston engine cylinder head used to monitor cooling and prevent detonation damage.",
+          "The temperature of the cylinder head, indicating the thermal state of combustion."
+        ],
+        "exampleEn": [
+          "Cylinder head temperature stayed in the green arc throughout the climb on this piston trainer.",
+          "The pilot checks cylinder head temperature during the climb."
+        ],
+        "exampleKo": [
+          "이 피스톤 훈련기에서 실린더 머리 온도는 상승 내내 녹색 구간을 유지했다.",
+          "조종사는 상승 중 실린더 헤드 온도를 점검한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:748",
+        "data/batches/powerplant/powerplant-wave2.jsonl:977"
+      ]
+    },
+    {
+      "key": {
+        "term": "portable fire extinguisher",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 25",
+          "ATA 00"
+        ],
+        "topic": [
+          "장비·내장",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "비행승무원이 휴대하여 초기 화재를 진압하는 이동식 소화기",
+          "휴대용 소화기 (portable fire extinguisher)"
+        ],
+        "enDefinition": [
+          "A hand-carried extinguisher mounted in the cabin or flight deck for fighting incipient fires.",
+          "A hand-carried fire extinguisher used to combat incipient fires."
+        ],
+        "exampleEn": [
+          "The portable fire extinguisher was inspected and recharged after the last flight.",
+          "Each aircraft must have a portable fire extinguisher on board."
+        ],
+        "exampleKo": [
+          "이동식 소화기는 지난 비행 후 점검 및 재충전되었다.",
+          "각 항공기는 기내에 휴대용 소화기를 갖추어야 한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:827",
+        "data/batches/general/general-wave2.jsonl:375"
+      ]
+    },
+    {
+      "key": {
+        "term": "baggage compartment",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 25",
+          "ATA 08"
+        ],
+        "topic": [
+          "장비·내장",
+          "수평·계량"
+        ],
+        "koMeaning": [
+          "수하물이나 화물을 적재하기 위한 격리된 공간",
+          "수하물실 (baggage compartment)"
+        ],
+        "enDefinition": [
+          "An enclosed area, usually behind the cabin or beneath the floor, where checked baggage and cargo are loaded.",
+          "The space in an aircraft designated for storing baggage and cargo."
+        ],
+        "exampleEn": [
+          "Weight and balance was recalculated after loading the baggage compartment.",
+          "Heavy items should be placed low in the baggage compartment."
+        ],
+        "exampleKo": [
+          "수하물 적재 후 무게와 중심이 다시 계산되었다.",
+          "무거운 물품은 수하물실 아래쪽에 놓아야 한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:835",
+        "data/batches/general/general-wave2.jsonl:570"
+      ]
+    },
+    {
+      "key": {
+        "term": "discharge nozzle",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 26",
+          "ATA 72"
+        ],
+        "topic": [
+          "화재보호",
+          "연료제어와 캐버레이터"
+        ],
+        "koMeaning": [
+          "진압제를 보호 구역으로 직접 분사하도록 흐름을 안내하는 분사구",
+          "연료를 실린더나 연소실로 분사하는 노즐"
+        ],
+        "enDefinition": [
+          "The nozzle at the outlet of a fire bottle that directs the extinguishing agent into the protected zone.",
+          "The nozzle that discharges and atomizes fuel into the intake passage or combustion chamber."
+        ],
+        "exampleEn": [
+          "A discharge nozzle that has lost its clamp can shift aim and miss the fire zone entirely.",
+          "The discharge nozzle atomizes fuel entering the combustion chamber."
+        ],
+        "exampleKo": [
+          "클램프를 잃은 분사구는 방향을 틀어 화재 구역을 완전히 빗나갈 수 있다.",
+          "분사 노즐은 연소실으로 들어오는 연료를 미립화한다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:920",
+        "data/batches/powerplant/powerplant-wave2.jsonl:832"
+      ]
+    },
+    {
+      "key": {
+        "term": "halon 1211",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 26",
+          "ATA 00"
+        ],
+        "topic": [
+          "화재보호",
+          "항공 일반·기초이론·법규"
+        ],
+        "koMeaning": [
+          "일부 휴대용 소화기에 쓰이는 브로민 계열 할론계 진압제",
+          "할론 1211 (Halon 1211)"
+        ],
+        "enDefinition": [
+          "A bromochlorodifluoromethane agent used in some handheld extinguishers for flammable liquid fires.",
+          "A halon fire suppressant agent, now being phased out because it depletes the ozone layer."
+        ],
+        "exampleEn": [
+          "Older stock may still list Halon 1211, and the label must match the agent actually installed.",
+          "Halon 1211 extinguishers are being replaced with safer alternatives."
+        ],
+        "exampleKo": [
+          "오래된 재고는 아직 이 약제를 표기하므로 실제 충전된 약제와 일치해야 한다.",
+          "할론 1211 소화기는 더 안전한 대체로 교체되는 중이다."
+        ],
+        "tier": [
+          "advanced",
+          "core"
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-30B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:945",
+        "data/batches/general/general-wave2.jsonl:246"
+      ]
+    },
+    {
+      "key": {
+        "term": "discharge valve",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 26",
+          "ATA 73"
+        ],
+        "topic": [
+          "화재보호",
+          "연료제어와 캐버레이터"
+        ],
+        "koMeaning": [
+          "용기 내부의 진압제를 분사 회로로 내보내는 전자를 여는 밸브",
+          "유체를 한 방향으로만 토출시키는 밸브"
+        ],
+        "enDefinition": [
+          "The valve at the bottom of a fire bottle that opens to release the pressurized agent into the discharge line.",
+          "A valve that allows fluid to discharge in one direction only."
+        ],
+        "exampleEn": [
+          "The discharge valve opened only after the squib fired, so the crew saw the discharge light come on.",
+          "The discharge valve opens to allow fuel to flow to the engine."
+        ],
+        "exampleKo": [
+          "발화제가 작동한 뒤에야 분사 밸브가 열려 승무원은 방출 표시점을 확인했다.",
+          "토출 밸브가 열려 연료가 기관으로 흐른다."
+        ],
+        "source": [
+          "FAA-H-8083-31B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/airframe/airframe-wave3.jsonl:957",
+        "data/batches/powerplant/powerplant-wave2.jsonl:423"
+      ]
+    },
+    {
+      "key": {
         "term": "sb",
         "type": "acronym"
       },
@@ -5849,15 +7933,101 @@
         "data/batches/general/general-core-1.jsonl:791",
         "data/batches/powerplant/powerplant-core-1.jsonl:122"
       ]
+    },
+    {
+      "key": {
+        "term": "surge",
+        "type": "term"
+      },
+      "fields": {
+        "ataChapter": [
+          "ATA 00",
+          "ATA 72"
+        ],
+        "topic": [
+          "항공 일반·기초이론·법규",
+          "터빈 기관"
+        ],
+        "koMeaning": [
+          "서지 (surge)",
+          "압축기에서 공기 흐름이 불안정해지는 현상"
+        ],
+        "enDefinition": [
+          "A sudden temporary rise in voltage, pressure, or current in a system.",
+          "A condition of unstable airflow, through the compressor of a gas turbine engine, in which the compressor blades have an excessive angle of attack."
+        ],
+        "exampleEn": [
+          "A voltage surge can damage sensitive electronic components.",
+          "A surge can damage the compressor blades of the engine."
+        ],
+        "exampleKo": [
+          "전압 서지는 민감한 전자 부품을 손상시킬 수 있다.",
+          "서지는 엔진의 압축기 블레이드를 손상시킬 수 있다."
+        ],
+        "tier": [
+          "standard",
+          "advanced"
+        ],
+        "source": [
+          "FAA-H-8083-30B",
+          "FAA-H-8083-32B"
+        ]
+      },
+      "variants": [
+        "data/batches/general/general-wave2.jsonl:487",
+        "data/batches/powerplant/powerplant-wave2.jsonl:726"
+      ]
     }
   ],
   "acronymLinks": [
+    {
+      "acronym": "CVR",
+      "expansion": "Cockpit Voice Recorder",
+      "matchedTerm": "Cockpit Voice Recorder",
+      "acronymId": "airframe-ata-23-cvr",
+      "matchedId": "airframe-ata-31-cockpit-voice-recorder"
+    },
+    {
+      "acronym": "ARINC",
+      "expansion": "Aeronautical Radio Incorporated",
+      "matchedTerm": "Aeronautical Radio Incorporated",
+      "acronymId": "gen-ata-23-arinc",
+      "matchedId": "airframe-ata-23-aeronautical-radio-incorporated"
+    },
+    {
+      "acronym": "CSD",
+      "expansion": "Constant Speed Drive",
+      "matchedTerm": "Constant-Speed Drive",
+      "acronymId": "airframe-ata-24-csd",
+      "matchedId": "airframe-ata-24-constant-speed-drive"
+    },
     {
       "acronym": "TR",
       "expansion": "Transformer Rectifier",
       "matchedTerm": "Transformer Rectifier",
       "acronymId": "airframe-ata-24-tr",
       "matchedId": "gen-ata-24-transformer-rectifier"
+    },
+    {
+      "acronym": "EMI",
+      "expansion": "Electromagnetic Interference",
+      "matchedTerm": "Electromagnetic Interference",
+      "acronymId": "gen-ata-24-emi",
+      "matchedId": "airframe-ata-24-electromagnetic-interference"
+    },
+    {
+      "acronym": "AWG",
+      "expansion": "American Wire Gauge",
+      "matchedTerm": "American Wire Gauge",
+      "acronymId": "gen-ata-24-awg",
+      "matchedId": "airframe-ata-24-american-wire-gauge"
+    },
+    {
+      "acronym": "PCU",
+      "expansion": "Power Control Unit",
+      "matchedTerm": "Power Control Unit",
+      "acronymId": "airframe-ata-27-pcu",
+      "matchedId": "airframe-ata-27-power-control-unit"
     },
     {
       "acronym": "FCC",
@@ -5874,6 +8044,83 @@
       "matchedId": "airframe-ata-27-fly-by-wire"
     },
     {
+      "acronym": "HPU",
+      "expansion": "Hydraulic Power Unit",
+      "matchedTerm": "Hydraulic Power Unit",
+      "acronymId": "airframe-ata-29-hpu",
+      "matchedId": "airframe-ata-29-hydraulic-power-unit"
+    },
+    {
+      "acronym": "FDR",
+      "expansion": "Flight Data Recorder",
+      "matchedTerm": "Flight Data Recorder",
+      "acronymId": "airframe-ata-31-fdr",
+      "matchedId": "airframe-ata-31-flight-data-recorder"
+    },
+    {
+      "acronym": "DFDR",
+      "expansion": "Digital Flight Data Recorder",
+      "matchedTerm": "Digital Flight Data Recorder",
+      "acronymId": "airframe-ata-31-dfdr",
+      "matchedId": "airframe-ata-31-digital-flight-data-recorder"
+    },
+    {
+      "acronym": "MFD",
+      "expansion": "Multi-Function Display",
+      "matchedTerm": "Multi-Function Display",
+      "acronymId": "airframe-ata-31-mfd",
+      "matchedId": "airframe-ata-31-multi-function-display"
+    },
+    {
+      "acronym": "EHSI",
+      "expansion": "Electronic Horizontal Situation Indicator",
+      "matchedTerm": "Electronic Horizontal Situation Indicator",
+      "acronymId": "airframe-ata-31-ehsi",
+      "matchedId": "airframe-ata-34-electronic-horizontal-situation-indicator"
+    },
+    {
+      "acronym": "ADC",
+      "expansion": "Air Data Computer",
+      "matchedTerm": "Air Data Computer",
+      "acronymId": "airframe-ata-31-adc",
+      "matchedId": "airframe-ata-34-air-data-computer"
+    },
+    {
+      "acronym": "CAS",
+      "expansion": "Calibrated Airspeed",
+      "matchedTerm": "Calibrated Airspeed",
+      "acronymId": "gen-ata-31-cas",
+      "matchedId": "airframe-ata-34-calibrated-airspeed"
+    },
+    {
+      "acronym": "IAS",
+      "expansion": "Indicated Airspeed",
+      "matchedTerm": "Indicated Airspeed",
+      "acronymId": "gen-ata-31-ias",
+      "matchedId": "airframe-ata-31-indicated-airspeed"
+    },
+    {
+      "acronym": "TAS",
+      "expansion": "True Airspeed",
+      "matchedTerm": "True Airspeed",
+      "acronymId": "gen-ata-31-tas",
+      "matchedId": "airframe-ata-31-true-airspeed"
+    },
+    {
+      "acronym": "EAS",
+      "expansion": "Equivalent Airspeed",
+      "matchedTerm": "Equivalent Airspeed",
+      "acronymId": "airframe-ata-31-eas",
+      "matchedId": "airframe-ata-31-equivalent-airspeed"
+    },
+    {
+      "acronym": "HUD",
+      "expansion": "Head-Up Display",
+      "matchedTerm": "Head-Up Display",
+      "acronymId": "airframe-ata-31-hud",
+      "matchedId": "airframe-ata-31-head-up-display"
+    },
+    {
       "acronym": "MLG",
       "expansion": "Main Landing Gear",
       "matchedTerm": "Main Landing Gear",
@@ -5886,6 +8133,34 @@
       "matchedTerm": "Nose Landing Gear",
       "acronymId": "airframe-ata-32-nlg",
       "matchedId": "airframe-ata-32-nose-landing-gear"
+    },
+    {
+      "acronym": "LOC",
+      "expansion": "Localizer",
+      "matchedTerm": "Localizer",
+      "acronymId": "airframe-ata-34-loc",
+      "matchedId": "airframe-ata-34-localizer"
+    },
+    {
+      "acronym": "GS",
+      "expansion": "Ground Speed",
+      "matchedTerm": "Ground Speed",
+      "acronymId": "gen-ata-34-gs",
+      "matchedId": "airframe-ata-34-ground-speed"
+    },
+    {
+      "acronym": "MLS",
+      "expansion": "Microwave Landing System",
+      "matchedTerm": "Microwave Landing System",
+      "acronymId": "airframe-ata-34-mls",
+      "matchedId": "airframe-ata-34-microwave-landing-system"
+    },
+    {
+      "acronym": "FMS",
+      "expansion": "Flight Management System",
+      "matchedTerm": "Flight Management System",
+      "acronymId": "airframe-ata-34-fms",
+      "matchedId": "airframe-ata-22-flight-management-system"
     },
     {
       "acronym": "CDI",
@@ -5909,11 +8184,53 @@
       "matchedId": "powerplant-ata-70-dye-penetrant-inspection"
     },
     {
+      "acronym": "AMM",
+      "expansion": "Aircraft Maintenance Manual",
+      "matchedTerm": "aircraft maintenance manual",
+      "acronymId": "gen-ata-51-amm",
+      "matchedId": "airframe-ata-51-aircraft-maintenance-manual"
+    },
+    {
       "acronym": "WDM",
       "expansion": "Wiring Diagram Manual",
       "matchedTerm": "Wiring Diagram Manual",
       "acronymId": "gen-ata-51-wdm",
       "matchedId": "gen-ata-00-wiring-diagram-manual"
+    },
+    {
+      "acronym": "MEK",
+      "expansion": "Methyl ethyl ketone",
+      "matchedTerm": "methyl ethyl ketone",
+      "acronymId": "airframe-ata-51-mek",
+      "matchedId": "airframe-ata-51-methyl-ethyl-ketone"
+    },
+    {
+      "acronym": "ECS",
+      "expansion": "Environmental Control System",
+      "matchedTerm": "Environmental Control System",
+      "acronymId": "airframe-ata-21-ecs",
+      "matchedId": "airframe-ata-21-environmental-control-system"
+    },
+    {
+      "acronym": "ACM",
+      "expansion": "Air Cycle Machine",
+      "matchedTerm": "Air Cycle Machine",
+      "acronymId": "airframe-ata-21-acm",
+      "matchedId": "airframe-ata-21-air-cycle-machine"
+    },
+    {
+      "acronym": "ACM",
+      "expansion": "Air Cycle Machine",
+      "matchedTerm": "Air Cycle Machine",
+      "acronymId": "airframe-ata-21-acm",
+      "matchedId": "powerplant-ata-75-air-cycle-machine"
+    },
+    {
+      "acronym": "TEV",
+      "expansion": "Thermostatic Expansion Valve",
+      "matchedTerm": "Thermostatic Expansion Valve",
+      "acronymId": "airframe-ata-21-tev",
+      "matchedId": "airframe-ata-21-thermostatic-expansion-valve"
     },
     {
       "acronym": "SB",
@@ -6014,6 +8331,13 @@
       "matchedId": "gen-ata-24-direct-current"
     },
     {
+      "acronym": "SCR",
+      "expansion": "Silicon Controlled Rectifier",
+      "matchedTerm": "Silicon Controlled Rectifier",
+      "acronymId": "gen-ata-24-scr",
+      "matchedId": "airframe-ata-24-silicon-controlled-rectifier"
+    },
+    {
       "acronym": "DMM",
       "expansion": "Digital Multimeter",
       "matchedTerm": "Digital Multimeter",
@@ -6026,6 +8350,20 @@
       "matchedTerm": "Personal Protective Equipment",
       "acronymId": "gen-ata-00-ppe",
       "matchedId": "gen-ata-00-personal-protective-equipment"
+    },
+    {
+      "acronym": "DH",
+      "expansion": "Decision Height",
+      "matchedTerm": "Decision Height",
+      "acronymId": "gen-ata-00-dh",
+      "matchedId": "airframe-ata-23-decision-height"
+    },
+    {
+      "acronym": "DA",
+      "expansion": "Decision Altitude",
+      "matchedTerm": "Decision Altitude",
+      "acronymId": "gen-ata-00-da",
+      "matchedId": "airframe-ata-34-decision-altitude"
     },
     {
       "acronym": "AOA",
@@ -6047,6 +8385,13 @@
       "matchedTerm": "Quick Engine Change",
       "acronymId": "powerplant-ata-71-qec",
       "matchedId": "powerplant-ata-71-quick-engine-change"
+    },
+    {
+      "acronym": "FCU",
+      "expansion": "Fuel Control Unit",
+      "matchedTerm": "Fuel Control Unit",
+      "acronymId": "powerplant-ata-73-fcu",
+      "matchedId": "powerplant-ata-73-fuel-control-unit"
     },
     {
       "acronym": "FMU",
@@ -6089,6 +8434,13 @@
       "matchedTerm": "Turbine Outlet Temperature",
       "acronymId": "powerplant-ata-77-tot",
       "matchedId": "powerplant-ata-77-turbine-outlet-temperature"
+    },
+    {
+      "acronym": "MP",
+      "expansion": "Manifold Pressure",
+      "matchedTerm": "manifold pressure",
+      "acronymId": "powerplant-ata-77-mp",
+      "matchedId": "powerplant-ata-72-manifold-pressure"
     },
     {
       "acronym": "FF",
@@ -6154,6 +8506,13 @@
       "matchedId": "powerplant-ata-77-specific-fuel-consumption"
     },
     {
+      "acronym": "HPC",
+      "expansion": "High Pressure Compressor",
+      "matchedTerm": "High-pressure compressor",
+      "acronymId": "powerplant-ata-72-hpc",
+      "matchedId": "powerplant-ata-72-high-pressure-compressor"
+    },
+    {
       "acronym": "NGV",
       "expansion": "Nozzle Guide Vane",
       "matchedTerm": "Nozzle Guide Vane",
@@ -6189,6 +8548,13 @@
       "matchedId": "airframe-ata-28-fuel-shut-off-valve"
     },
     {
+      "acronym": "NP",
+      "expansion": "Propeller Speed",
+      "matchedTerm": "propeller speed",
+      "acronymId": "powerplant-ata-77-np",
+      "matchedId": "powerplant-ata-61-propeller-speed"
+    },
+    {
       "acronym": "OQ",
       "expansion": "Oil Quantity",
       "matchedTerm": "Oil Quantity",
@@ -6203,6 +8569,13 @@
       "matchedId": "airframe-ata-29-pressure-relief-valve"
     },
     {
+      "acronym": "ICE",
+      "expansion": "Internal Combustion Engine",
+      "matchedTerm": "internal combustion engine",
+      "acronymId": "powerplant-ata-72-ice",
+      "matchedId": "powerplant-ata-72-internal-combustion-engine"
+    },
+    {
       "acronym": "NAC",
       "expansion": "Nacelle",
       "matchedTerm": "Nacelle",
@@ -6215,6 +8588,13 @@
       "matchedTerm": "Airworthiness Directive",
       "acronymId": "gen-ata-05-ad",
       "matchedId": "gen-ata-00-airworthiness-directive"
+    },
+    {
+      "acronym": "OEM",
+      "expansion": "Original Equipment Manufacturer",
+      "matchedTerm": "original equipment manufacturer",
+      "acronymId": "gen-ata-00-oem",
+      "matchedId": "airframe-ata-51-original-equipment-manufacturer"
     },
     {
       "acronym": "TCDS",
@@ -6252,6 +8632,13 @@
       "matchedId": "gen-ata-06-mean-aerodynamic-chord"
     },
     {
+      "acronym": "FCS",
+      "expansion": "Flight Control System",
+      "matchedTerm": "Flight Control System",
+      "acronymId": "airframe-ata-27-fcs",
+      "matchedId": "airframe-ata-27-flight-control-system"
+    },
+    {
       "acronym": "SRM",
       "expansion": "Structural Repair Manual",
       "matchedTerm": "Structural Repair Manual",
@@ -6273,22 +8660,54 @@
       "matchedId": "gen-ata-05-time-between-overhaul"
     },
     {
+      "acronym": "EGT",
+      "expansion": "Exhaust Gas Temperature",
+      "matchedTerm": "Exhaust Gas Temperature",
+      "acronymId": "powerplant-ata-77-egt",
+      "matchedId": "airframe-ata-31-exhaust-gas-temperature"
+    },
+    {
+      "acronym": "CHT",
+      "expansion": "Cylinder Head Temperature",
+      "matchedTerm": "Cylinder Head Temperature",
+      "acronymId": "powerplant-ata-77-cht",
+      "matchedId": "airframe-ata-31-cylinder-head-temperature"
+    },
+    {
+      "acronym": "TIT",
+      "expansion": "Turbine Inlet Temperature",
+      "matchedTerm": "turbine inlet temperature",
+      "acronymId": "powerplant-ata-77-tit",
+      "matchedId": "powerplant-ata-72-turbine-inlet-temperature"
+    },
+    {
       "acronym": "APU",
       "expansion": "Auxiliary Power Unit",
       "matchedTerm": "Auxiliary Power Unit",
       "acronymId": "powerplant-ata-49-apu",
       "matchedId": "powerplant-ata-49-auxiliary-power-unit"
+    },
+    {
+      "acronym": "RAT",
+      "expansion": "Ram Air Turbine",
+      "matchedTerm": "Ram Air Turbine",
+      "acronymId": "powerplant-ata-29-rat",
+      "matchedId": "airframe-ata-29-ram-air-turbine"
     }
   ],
   "inputFiles": [
     "data/batches/airframe/airframe-core-1.jsonl",
+    "data/batches/airframe/airframe-wave2.jsonl",
+    "data/batches/airframe/airframe-wave3.jsonl",
     "data/batches/general/general-core-1.jsonl",
+    "data/batches/general/general-wave2.jsonl",
     "data/batches/powerplant/powerplant-core-1.jsonl",
+    "data/batches/powerplant/powerplant-wave2.jsonl",
     "data/batches/seed/core-sample.jsonl"
   ],
   "ids": {
     "explicit": 0,
-    "generated": 2386,
+    "generated": 6377,
     "slugCollisions": 0
   }
 }
