@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="A&amp;P Vocab">
+  <title>A&amp;P Vocab</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1a35"/>
+      <stop offset="0.55" stop-color="#16305c"/>
+      <stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="98" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="4"/>
+
+  <!-- Horizon / altitude ticks -->
+  <g stroke="#38bdf8" stroke-opacity="0.5" stroke-width="10" stroke-linecap="round">
+    <line x1="96" y1="352" x2="152" y2="352"/>
+    <line x1="360" y1="352" x2="416" y2="352"/>
+  </g>
+
+  <!-- Aircraft (top view) -->
+  <g fill="url(#wing)">
+    <!-- fuselage -->
+    <path d="M256 74c19 0 32 27 33 62l5 168h-76l5-168c1-35 14-62 33-62z"/>
+    <!-- right wing -->
+    <path d="M296 214l152 66v30l-152-32z"/>
+    <!-- left wing -->
+    <path d="M216 214L64 280v30l152-32z"/>
+    <!-- tail plane -->
+    <path d="M256 330l78 40v22l-78-24-78 24v-22z"/>
+  </g>
+
+  <!-- Amber engine/inspection accent -->
+  <circle cx="256" cy="196" r="15" fill="#f59e0b"/>
+  <circle cx="256" cy="196" r="24" fill="none" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="6"/>
+</svg>

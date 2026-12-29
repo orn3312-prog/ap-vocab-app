@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>A&amp;P Vocab — FAA 항공정비사 단어장</title>
+    <meta
+      name="description"
+      content="FAA A&P(기체·엔진) 정비사 자격증 필기시험용 영한 단어장. 플래시카드, 4지선다 퀴즈, SM-2 SRS 복습, 10,000 단어 검색과 오프라인 학습."
+    />
+    <meta name="application-name" content="A&amp;P Vocab" />
+    <meta name="theme-color" content="#16305c" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- PWA -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="A&amp;P Vocab" />
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+
+    <script>
+      /* Apply the stored theme before first paint to avoid a flash. */
+      (function () {
+        try {
+          var t = localStorage.getItem('ap_vocab_theme');
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1a35' : '#16305c');
+        } catch (e) {
+          /* storage blocked — keep the default light theme */
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div class="app" id="app">
+      <!-- ===================== Header ===================== -->
+      <header class="app-header">
+        <a class="app-header__brand" href="#/dashboard" aria-label="대시보드">
+          <span class="app-header__logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path
+                d="M32 10c2 0 3.4 2.8 3.6 6.6L36.2 36H27.8l.6-19.4C28.6 12.8 30 10 32 10z"
+                fill="#f0f9ff"
+              />
+              <path d="M36.6 25L54 32.6v3.2l-17.4-3.7z" fill="#f0f9ff" />
+              <path d="M27.4 25L10 32.6v3.2l17.4-3.7z" fill="#f0f9ff" />
+              <path d="M32 39.6l8.2 4.3v2.3L32 44l-8.2 2.2v-2.3z" fill="#7dd3fc" />
+              <circle cx="32" cy="23" r="2" fill="#f59e0b" />
+            </svg>
+          </span>
+          <span class="app-header__titles">
+            <span class="app-header__title">A&amp;P Vocab</span>
+            <span class="app-header__subtitle" id="header-subtitle"
+              >FAA 항공정비사 단어장</span
+            >
+          </span>
+        </a>
+
+        <span class="app-header__spacer"></span>
+
+        <div class="app-header__actions">
+          <span
+            class="header-status"
+            id="net-status"
+            role="status"
+            aria-live="polite"
+            title="네트워크 상태"
+          >
+            <span class="header-status__dot" aria-hidden="true"></span>
+            <span id="net-status-label">확인 중</span>
+          </span>
+          <button
+            class="header-btn"
+            id="btn-theme"
+            type="button"
+            title="테마 전환"
+            aria-label="테마 전환"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path id="theme-icon-path" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===================== Sidebar (>=768px) ===================== -->
+      <nav class="app-sidebar" id="sidebar-nav" aria-label="주요 메뉴">
+        <span class="sidebar__section-label">학습</span>
+        <!-- nav items injected by src/router.js -->
+        <div class="sidebar__footer">
+          <div id="data-version">데이터 버전: 확인 중…</div>
+          <div id="offline-hint">오프라인 다운로드는 설정에서</div>
+        </div>
+      </nav>
+
+      <!-- ===================== Main ===================== -->
+      <main class="app-main" id="view" role="main" tabindex="-1">
+        <div class="view">
+          <div class="empty-state">
+            <div class="spinner" aria-hidden="true"></div>
+            <div class="empty-state__title">앱을 불러오는 중…</div>
+            <div class="u-subtle">로컬 데이터베이스와 단어 데이터를 준비하고 있습니다.</div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ===================== Bottom nav (<768px) ===================== -->
+      <nav class="app-bottomnav" id="bottom-nav" aria-label="주요 메뉴"></nav>
+    </div>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+    <noscript>
+      <div style="padding: 24px; text-align: center">
+        이 앱은 JavaScript ES Modules와 IndexedDB를 사용합니다. 브라우저에서 JavaScript를
+        활성화한 뒤 다시 열어주세요.
+      </div>
+    </noscript>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

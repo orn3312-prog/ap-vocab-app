@@ -1,0 +1,291 @@
+/* ==========================================================================
+   A&P Vocab — Design Tokens
+   Aviation-maintenance inspired: slate / navy / sky / amber.
+   Light & dark themes via [data-theme] on <html>.
+   ========================================================================== */
+
+:root {
+  /* --- Raw palette (shared by both themes) ---------------------------- */
+  --sky-50: #f0f9ff;
+  --sky-100: #e0f2fe;
+  --sky-200: #bae6fd;
+  --sky-300: #7dd3fc;
+  --sky-400: #38bdf8;
+  --sky-500: #0ea5e9;
+  --sky-600: #0284c7;
+  --sky-700: #0369a1;
+  --sky-800: #075985;
+  --sky-900: #0c4a6e;
+
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #020617;
+
+  --navy-700: #16305c;
+  --navy-800: #10254a;
+  --navy-900: #0b1a35;
+
+  --amber-300: #fcd34d;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+
+  --emerald-400: #34d399;
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+
+  --rose-400: #fb7185;
+  --rose-500: #f43f5e;
+  --rose-600: #e11d48;
+
+  --violet-400: #a78bfa;
+  --violet-500: #8b5cf6;
+
+  /* --- Typography ------------------------------------------------------ */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans KR", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-md: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.375rem; /* 22px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.25rem; /* 36px */
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800;
+
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.06em;
+
+  /* --- Spacing scale --------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* --- Radii ----------------------------------------------------------- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* --- Layout metrics -------------------------------------------------- */
+  --sidebar-width: 248px;
+  --sidebar-width-collapsed: 72px;
+  --header-height: 56px;
+  --bottomnav-height: 62px;
+  --content-max: 1120px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1100px;
+
+  /* --- Motion ---------------------------------------------------------- */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* --- Z-index --------------------------------------------------------- */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-nav: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* ==========================================================================
+   Light theme (default)
+   ========================================================================== */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: var(--slate-100);
+  --bg-elevated: #ffffff;
+  --bg-sunken: var(--slate-200);
+  --bg-inset: rgba(15, 23, 42, 0.04);
+  --bg-hover: rgba(2, 132, 199, 0.08);
+  --bg-active: rgba(2, 132, 199, 0.14);
+
+  --surface-header: var(--navy-800);
+  --surface-header-text: #f8fafc;
+  --surface-nav: rgba(255, 255, 255, 0.92);
+  --surface-sidebar: #ffffff;
+  --surface-sidebar-text: var(--slate-700);
+
+  --text: var(--slate-900);
+  --text-muted: var(--slate-600);
+  --text-subtle: var(--slate-500);
+  --text-inverse: #ffffff;
+
+  --border: var(--slate-300);
+  --border-subtle: var(--slate-200);
+  --border-strong: var(--slate-400);
+
+  --accent: var(--sky-600);
+  --accent-hover: var(--sky-700);
+  --accent-soft: var(--sky-100);
+  --accent-contrast: #ffffff;
+
+  --amber: var(--amber-600);
+  --amber-soft: #fef3c7;
+  --success: var(--emerald-600);
+  --success-soft: #d1fae5;
+  --danger: var(--rose-600);
+  --danger-soft: #ffe4e6;
+  --info: var(--sky-600);
+  --info-soft: var(--sky-100);
+  --violet: var(--violet-500);
+  --violet-soft: #ede9fe;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06),
+    0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08),
+    0 2px 4px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14),
+    0 4px 8px rgba(15, 23, 42, 0.06);
+  --shadow-nav: 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 -4px 16px rgba(15, 23, 42, 0.06);
+
+  --scrim: rgba(15, 23, 42, 0.45);
+  --focus-ring: 0 0 0 3px rgba(2, 132, 199, 0.35);
+}
+
+/* ==========================================================================
+   Dark theme
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: var(--slate-950);
+  --bg-elevated: var(--slate-900);
+  --bg-sunken: #060c1a;
+  --bg-inset: rgba(148, 163, 184, 0.1);
+  --bg-hover: rgba(56, 189, 248, 0.12);
+  --bg-active: rgba(56, 189, 248, 0.2);
+
+  --surface-header: var(--navy-900);
+  --surface-header-text: #e2e8f0;
+  --surface-nav: rgba(15, 23, 42, 0.94);
+  --surface-sidebar: var(--slate-900);
+  --surface-sidebar-text: var(--slate-300);
+
+  --text: var(--slate-100);
+  --text-muted: var(--slate-400);
+  --text-subtle: var(--slate-500);
+  --text-inverse: var(--slate-950);
+
+  --border: var(--slate-700);
+  --border-subtle: #1b2942;
+  --border-strong: var(--slate-600);
+
+  --accent: var(--sky-400);
+  --accent-hover: var(--sky-300);
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-contrast: var(--slate-950);
+
+  --amber: var(--amber-400);
+  --amber-soft: rgba(251, 191, 36, 0.16);
+  --success: var(--emerald-400);
+  --success-soft: rgba(52, 211, 153, 0.16);
+  --danger: var(--rose-400);
+  --danger-soft: rgba(251, 113, 133, 0.16);
+  --info: var(--sky-400);
+  --info-soft: rgba(56, 189, 248, 0.16);
+  --violet: var(--violet-400);
+  --violet-soft: rgba(167, 139, 250, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
+  --shadow-nav: 0 -1px 0 rgba(148, 163, 184, 0.14),
+    0 -6px 20px rgba(0, 0, 0, 0.5);
+
+  --scrim: rgba(2, 6, 23, 0.65);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.4);
+}
+
+/* System preference when no explicit theme is stored. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --bg: var(--slate-950);
+    --bg-elevated: var(--slate-900);
+    --bg-sunken: #060c1a;
+    --bg-inset: rgba(148, 163, 184, 0.1);
+    --bg-hover: rgba(56, 189, 248, 0.12);
+    --bg-active: rgba(56, 189, 248, 0.2);
+
+    --surface-header: var(--navy-900);
+    --surface-header-text: #e2e8f0;
+    --surface-nav: rgba(15, 23, 42, 0.94);
+    --surface-sidebar: var(--slate-900);
+    --surface-sidebar-text: var(--slate-300);
+
+    --text: var(--slate-100);
+    --text-muted: var(--slate-400);
+    --text-subtle: var(--slate-500);
+    --text-inverse: var(--slate-950);
+
+    --border: var(--slate-700);
+    --border-subtle: #1b2942;
+    --border-strong: var(--slate-600);
+
+    --accent: var(--sky-400);
+    --accent-hover: var(--sky-300);
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --accent-contrast: var(--slate-950);
+
+    --amber: var(--amber-400);
+    --amber-soft: rgba(251, 191, 36, 0.16);
+    --success: var(--emerald-400);
+    --success-soft: rgba(52, 211, 153, 0.16);
+    --danger: var(--rose-400);
+    --danger-soft: rgba(251, 113, 133, 0.16);
+    --info: var(--sky-400);
+    --info-soft: rgba(56, 189, 248, 0.16);
+    --violet: var(--violet-400);
+    --violet-soft: rgba(167, 139, 250, 0.16);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
+    --shadow-nav: 0 -1px 0 rgba(148, 163, 184, 0.14),
+      0 -6px 20px rgba(0, 0, 0, 0.5);
+
+    --scrim: rgba(2, 6, 23, 0.65);
+    --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.4);
+  }
+}

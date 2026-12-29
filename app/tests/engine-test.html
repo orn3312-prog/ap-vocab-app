@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>엔진 자동 테스트 · A&amp;P Vocab</title>
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="../styles/layout.css" />
+    <style>
+      body {
+        padding: var(--space-6) var(--space-4) var(--space-16);
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        align-items: center;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+        padding: 0.3rem 0.7rem;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        font-size: var(--text-sm);
+        font-weight: var(--weight-semibold);
+      }
+      .chip.is-pass {
+        border-color: var(--success);
+        color: var(--success);
+        background: var(--success-soft);
+      }
+      .chip.is-fail {
+        border-color: var(--danger);
+        color: var(--danger);
+        background: var(--danger-soft);
+      }
+      .suite-row th {
+        background: var(--bg-inset);
+        font-size: var(--text-sm);
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--text);
+      }
+      .detail {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        color: var(--text-muted);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .log {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        background: var(--bg-sunken);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: var(--space-3);
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+</head>
+
+  <body>
+    <div class="wrap">
+      <header class="view__head">
+        <div>
+          <h1 class="view__title">엔진 자동 테스트</h1>
+          <p class="view__desc">
+            SRS · 검색 · 퀴즈 · IndexedDB 백업/복원을 브라우저에서 직접 검증합니다.
+            (테스트는 실제 <code>ap_vocab_db</code>를 사용하되 시작 전 스냅샷을 백업해 두고 종료 후 복원합니다.)
+          </p>
+        </div>
+        <div class="u-row">
+          <button class="btn btn--primary" id="btn-run" type="button">테스트 다시 실행</button>
+          <a class="btn" href="../index.html">앱으로</a>
+        </div>
+      </header>
+
+      <div class="summary" id="summary"></div>
+      <div id="banner"></div>
+
+      <div class="card card--flush">
+        <table class="table" id="results">
+          <thead>
+            <tr>
+              <th style="width: 3rem">#</th>
+              <th>테스트</th>
+              <th style="width: 6rem">결과</th>
+              <th style="width: 6rem">시간</th>
+              <th>상세</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><span class="card__title">실행 로그</span></div>
+        <div class="card__body"><div class="log" id="log"></div></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as srs from '../src/engine/srs.js';
+      import { createSearchEngine } from '../src/engine/search.js';
+      import * as quiz from '../src/engine/quiz.js';
+      import * as store from '../src/db/store.js';
+
+      /* ======================================================================
+         Mini test framework
+         ====================================================================== */
+
+      const results = [];
+      let counter = 0;
+      let currentSuite = 'general';
+
+      const logEl = document.getElementById('log');
+      function log(message) {
+        const line = document.createElement('div');
+        line.textContent = message;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      class AssertionError extends Error {}
+
+      function assert(condition, message) {
+        if (!condition) throw new AssertionError(message || 'expectation failed');
+      }
+      function assertEqual(actual, expected, message) {
+        if (actual !== expected) {
+          throw new AssertionError(
+            `${message || 'values differ'} — expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+          );
+        }
+      }
+      function assertClose(actual, expected, tolerance, message) {
+        if (Math.abs(actual - expected) > tolerance) {
+          throw new AssertionError(
+            `${message || 'values differ'} — expected ~${expected} (±${tolerance}), got ${actual}`
+          );
+        }
+      }
+      function assertThrows(fn, message) {
+        let threw = false;
+        try {
+          fn();
+        } catch (_) {
+          threw = true;
+        }
+        assert(threw, message || 'expected the call to throw');
+      }
+
+      async function test(name, fn) {
+        counter++;
+        const started = performance.now();
+        const row = {
+          index: counter,
+          suite: currentSuite,
+          name,
+          status: 'PASS',
+          message: '',
+          durationMs: 0,
+        };
+        try {
+          await fn();
+          log(`  ✓ ${name}`);
+        } catch (err) {
+          row.status = 'FAIL';
+          row.message = err && err.message ? err.message : String(err);
+          log(`  ✗ ${name}\n      ${row.message}`);
+          if (err && err.stack) log(`      ${err.stack.split('\n').slice(1, 3).join('\n      ')}`);
+        } finally {
+          row.durationMs = Math.round((performance.now() - started) * 100) / 100;
+          results.push(row);
+          renderRow(row);
+        }
+        return row;
+      }
+
+      function suite(name, fn) {
+        currentSuite = name;
+        return fn();
+      }
+
+      /* ======================================================================
+         Rendering
+         ====================================================================== */
+
+      const tbody = document.querySelector('#results tbody');
+      const summaryEl = document.getElementById('summary');
+      const bannerEl = document.getElementById('banner');
+
+      function renderRow(row) {
+        const tr = document.createElement('tr');
+        const statusClass = row.status === 'PASS' ? 'is-pass' : 'is-fail';
+        tr.innerHTML =
+          `<td>${row.index}</td>` +
+          `<td><strong>${escapeHtml(row.name)}</strong></td>` +
+          `<td class="${statusClass}">${row.status}</td>` +
+          `<td>${row.durationMs}ms</td>` +
+          `<td class="detail">${escapeHtml(row.message)}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderSummary() {
+        const passed = results.filter((r) => r.status === 'PASS').length;
+        const failed = results.length - passed;
+        const totalMs = results.reduce((sum, r) => sum + r.durationMs, 0);
+
+        summaryEl.innerHTML =
+          `<span class="chip">총 ${results.length}건</span>` +
+          `<span class="chip is-pass">PASS ${passed}</span>` +
+          `<span class="chip ${failed ? 'is-fail' : ''}">FAIL ${failed}</span>` +
+          `<span class="chip">소요 ${Math.round(totalMs)}ms</span>`;
+
+        bannerEl.innerHTML = failed
+          ? `<div class="banner banner--danger"><strong>${failed}개 테스트 실패</strong> — 아래 표의 FAIL 항목을 확인하세요.</div>`
+          : `<div class="banner banner--success"><strong>모든 테스트 통과 ✅</strong> — SRS · 검색 · 퀴즈 · IndexedDB 백업/복원이 정상 동작합니다.</div>`;
+
+        window.__TEST_RESULTS__ = {
+          total: results.length,
+          passed,
+          failed,
+          durationMs: Math.round(totalMs * 100) / 100,
+          allPassed: failed === 0,
+          finishedAt: new Date().toISOString(),
+          results: results.map((r) => ({ ...r })),
+          benchmark: window.__BENCHMARK__ || null,
+        };
+        return window.__TEST_RESULTS__;
+      }
+
+      /* ======================================================================
+         Fixtures
+         ====================================================================== */
+
+      const T0 = Date.parse('2026-01-01T09:00:00.000Z');
+
+      const INDEX_FIXTURE = [
+        { i: 'w1', t: 'Hydraulic', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 29', p: 'hydraulics', k: '유압', r: 'core', c: 'chunk-000' },
+        { i: 'w2', t: 'Hydraulic Valve', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 29', p: 'hydraulics', k: '유압 밸브', r: 'core', c: 'chunk-000' },
+        { i: 'w3', t: 'AIL', x: 'Aileron', y: 'acronym', s: ['Airframe'], a: 'ATA 27', p: 'flight controls', k: '에일러론', r: 'core', c: 'chunk-000' },
+        { i: 'w4', t: 'Aileron', x: null, y: 'term', s: ['Airframe'], a: 'ATA 27', p: 'flight controls', k: '에일러론', r: 'core', c: 'chunk-000' },
+        { i: 'w5', t: 'Magnetos', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 74', p: 'ignition', k: '마그네토', r: 'extended', c: 'chunk-000' },
+        { i: 'w6', t: 'Flap', x: null, y: 'term', s: ['Airframe', 'General'], a: 'ATA 27', p: 'high lift', k: '플랩', r: 'core', c: 'chunk-001' },
+        { i: 'w7', t: 'APU', x: 'Auxiliary Power Unit', y: 'acronym', s: ['Powerplant'], a: 'ATA 49', p: 'auxiliary power', k: '보조 동력 장치', r: 'extended', c: 'chunk-001' },
+        { i: 'w8', t: 'Skid', x: null, y: 'term', s: ['Airframe'], a: 'ATA 32', p: 'landing gear', k: '미끄럼', r: 'core', c: 'chunk-001' },
+      ];
+
+      const WORD_RECORDS = {
+        w1: { id: 'w1', term: 'Hydraulic', enDefinition: 'A system that uses pressurised fluid to transmit power.', koMeaning: '유압' },
+        w2: { id: 'w2', term: 'Hydraulic Valve', enDefinition: 'A device that controls the direction or pressure of fluid flow.', koMeaning: '유압 밸브' },
+        w3: { id: 'w3', term: 'AIL', expansion: 'Aileron', enDefinition: 'A hinged flight control surface on the trailing edge of the wing.', koMeaning: '에일러론' },
+        w4: { id: 'w4', term: 'Aileron', enDefinition: 'A hinged flight control surface on the trailing edge of the wing.', koMeaning: '에일러론' },
+        w5: { id: 'w5', term: 'Magnetos', enDefinition: 'Independent ignition systems for a reciprocating engine.', koMeaning: '마그네토' },
+        w6: { id: 'w6', term: 'Flap', enDefinition: 'A movable surface on the wing trailing edge used to increase lift.', koMeaning: '플랩' },
+        w7: { id: 'w7', term: 'APU', expansion: 'Auxiliary Power Unit', enDefinition: 'An engine-driven generator usually mounted in the tail.', koMeaning: '보조 동력 장치' },
+        w8: { id: 'w8', term: 'Skid', enDefinition: 'Lateral motion of the aircraft during ground operations.', koMeaning: '미끄럼' },
+      };
+
+      /** 10,000 synthetic index entries for the search benchmark. */
+      function syntheticIndex(count) {
+        const subjects = ['General', 'Airframe', 'Powerplant'];
+        const atas = ['ATA 05', 'ATA 27', 'ATA 28', 'ATA 29', 'ATA 32', 'ATA 49', 'ATA 71', 'ATA 72', 'ATA 73', 'ATA 74', 'ATA 78'];
+        const bases = ['hydraulic', 'valve', 'actuator', 'pump', 'filter', 'line', 'fitting', 'cylinder', 'servo', 'accumulator', 'pressure', 'relief', 'check', 'solenoid', 'manifold', 'gauge', 'sensor', 'switch', 'bearing', 'gearbox', 'turbine', 'combustor', 'injector', 'nozzle', 'flap', 'slat', 'aileron', 'elevator', 'rudder', 'landing'];
+        const kinds = ['assembly', 'unit', 'system', 'panel', 'cover', 'seal', 'gasket', 'bolt', 'nut', 'kit'];
+        const tiers = ['core', 'extended', 'advanced'];
+        const out = new Array(count);
+        for (let i = 0; i < count; i++) {
+          const base = bases[i % bases.length];
+          const kind = kinds[Math.floor(i / bases.length) % kinds.length];
+          const isAcronym = i % 9 === 0;
+          out[i] = {
+            i: `syn${String(i).padStart(5, '0')}`,
+            t: isAcronym ? `${base.toUpperCase().slice(0, 3)}-${i}` : `${base} ${kind}`,
+            x: isAcronym ? `${base} control system number ${i}` : null,
+            y: isAcronym ? 'acronym' : 'term',
+            s: [subjects[i % subjects.length]],
+            a: atas[i % atas.length],
+            p: `${base} maintenance topic`,
+            k: `${base} ${kind} 한국어 뜻 ${i}`,
+            r: tiers[i % tiers.length],
+            c: `chunk-${String(Math.floor(i / 500)).padStart(3, '0')}`,
+          };
+        }
+        return out;
+      }
+
+      /* ======================================================================
+         Suites
+         ====================================================================== */
+
+      async function srsSuite() {
+        await test('SRS: createCard 기본값', () => {
+          const card = srs.createCard('w1', T0);
+          assertEqual(card.state, 'new');
+          assertEqual(card.easeFactor, 2.5);
+          assertEqual(card.interval, 0);
+          assertEqual(card.repetitions, 0);
+          assertEqual(card.lapses, 0);
+          assertEqual(card.dueDate, new Date(T0).toISOString());
+        });
+
+        await test('SRS: 새 카드 + Again → learning 1분', () => {
+          const card = srs.createCard('w1', T0);
+          const next = srs.applyRating(card, srs.RATING.AGAIN, T0);
+          assertEqual(next.state, 'learning');
+          assertEqual(next.interval, 1);
+          assertEqual(next.dueDate, new Date(T0 + 60_000).toISOString());
+          assertEqual(next.lastReviewedAt, new Date(T0).toISOString());
+        });
+
+        await test('SRS: 새 카드 + Hard → learning 5분', () => {
+          const next = srs.applyRating(srs.createCard('w1', T0), srs.RATING.HARD, T0);
+          assertEqual(next.state, 'learning');
+          assertEqual(next.interval, 5);
+          assertEqual(next.dueDate, new Date(T0 + 5 * 60_000).toISOString());
+        });
+
+        await test('SRS: 새 카드 + Good → learning 10분', () => {
+          const next = srs.applyRating(srs.createCard('w1', T0), srs.RATING.GOOD, T0);
+          assertEqual(next.state, 'learning');
+          assertEqual(next.interval, 10);
+        });
+
+        await test('SRS: 새 카드 + Easy → review 4일 + ease 상승', () => {
+          const next = srs.applyRating(srs.createCard('w1', T0), srs.RATING.EASY, T0);
+          assertEqual(next.state, 'review');
+          assertEqual(next.interval, 4);
+          assertEqual(next.repetitions, 1);
+          assertClose(next.easeFactor, 2.65, 0.001);
+          assertEqual(next.dueDate, new Date(T0 + 4 * 86_400_000).toISOString());
+        });
+
+        await test('SRS: learning 단계 진행 1분 → 5분 → 10분 → review', () => {
+          let card = srs.applyRating(srs.createCard('w1', T0), srs.RATING.AGAIN, T0);
+          assertEqual(card.interval, 1);
+
+          let t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t);
+          assertEqual(card.interval, 5);
+          assertEqual(card.state, 'learning');
+
+          t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t);
+          assertEqual(card.interval, 10);
+          assertEqual(card.state, 'learning');
+
+          t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t);
+          assertEqual(card.state, 'review');
+          assertEqual(card.interval, 1); // graduation → 1 day
+          assertEqual(card.repetitions, 1);
+        });
+
+        await test('SRS: review + Good 은 SM-2 interval 증가', () => {
+          let card = {
+            wordId: 'w1',
+            easeFactor: 2.5,
+            interval: 6,
+            repetitions: 3,
+            dueDate: new Date(T0).toISOString(),
+            lastReviewedAt: null,
+            lapses: 0,
+            state: 'review',
+          };
+          card = srs.applyRating(card, srs.RATING.GOOD, T0);
+          assertEqual(card.interval, Math.round(6 * 2.5)); // 15
+          assertEqual(card.repetitions, 4);
+          assertEqual(card.easeFactor, 2.5);
+          assertEqual(card.dueDate, new Date(T0 + 15 * 86_400_000).toISOString());
+        });
+
+        await test('SRS: review + Hard 는 ease 하락 + 완만한 증가', () => {
+          const card = {
+            wordId: 'w1', easeFactor: 2.5, interval: 10, repetitions: 4,
+            dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'review',
+          };
+          const next = srs.applyRating(card, srs.RATING.HARD, T0);
+          assertClose(next.easeFactor, 2.35, 0.001);
+          assertEqual(next.interval, 12);
+        });
+
+        await test('SRS: review + Easy 는 보너스 interval + ease 상승', () => {
+          const card = {
+            wordId: 'w1', easeFactor: 2.5, interval: 10, repetitions: 4,
+            dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'review',
+          };
+          const next = srs.applyRating(card, srs.RATING.EASY, T0);
+          assertClose(next.easeFactor, 2.65, 0.001);
+          assert(next.interval > 12, `easy interval(${next.interval}) should exceed hard interval`);
+        });
+
+        await test('SRS: review + Again → relearning, lapses +1, ease -0.2', () => {
+          const card = {
+            wordId: 'w1', easeFactor: 2.5, interval: 20, repetitions: 5,
+            dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 2, state: 'review',
+          };
+          const next = srs.applyRating(card, srs.RATING.AGAIN, T0);
+          assertEqual(next.state, 'relearning');
+          assertEqual(next.lapses, 3);
+          assertClose(next.easeFactor, 2.3, 0.001);
+          assertEqual(next.graduationInterval, 20);
+          assertEqual(next.interval, 1); // minutes again
+          assertEqual(next.repetitions, 0);
+        });
+
+        await test('SRS: relearning 졸업은 이전 interval 의 절반', () => {
+          let card = srs.applyRating(
+            {
+              wordId: 'w1', easeFactor: 2.5, interval: 20, repetitions: 5,
+              dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'review',
+            },
+            srs.RATING.AGAIN,
+            T0
+          );
+          let t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t); // 1 → 5분
+          assertEqual(card.state, 'relearning');
+          t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t); // 5 → 10분
+          assertEqual(card.interval, 10);
+          t = Date.parse(card.dueDate);
+          card = srs.applyRating(card, srs.RATING.GOOD, t); // graduate
+          assertEqual(card.state, 'review');
+          assertEqual(card.interval, 10); // round(20 * 0.5)
+        });
+
+        await test('SRS: easeFactor 는 1.3 미만으로 내려가지 않음', () => {
+          let card = {
+            wordId: 'w1', easeFactor: 1.4, interval: 3, repetitions: 1,
+            dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'review',
+          };
+          for (let i = 0; i < 12; i++) {
+            card = srs.applyRating(card, srs.RATING.AGAIN, Date.parse(card.dueDate));
+            if (card.state === 'review') {
+              card = srs.applyRating(card, srs.RATING.HARD, Date.parse(card.dueDate));
+            }
+          }
+          assert(card.easeFactor >= 1.3, `easeFactor ${card.easeFactor} < 1.3`);
+          assert(card.easeFactor <= 3.5, `easeFactor ${card.easeFactor} > 3.5`);
+        });
+
+        await test('SRS: applyRating 은 입력을 변경하지 않음 (순수 함수)', () => {
+          const card = srs.createCard('w1', T0);
+          const frozen = JSON.parse(JSON.stringify(card));
+          srs.applyRating(card, srs.RATING.GOOD, T0);
+          assertEqual(JSON.stringify(card), JSON.stringify(frozen));
+        });
+
+        await test('SRS: 잘못된 평가값은 예외', () => {
+          assertThrows(() => srs.applyRating(srs.createCard('w1', T0), 5, T0));
+          assertThrows(() => srs.applyRating(srs.createCard('w1', T0), 0, T0));
+        });
+
+        await test('SRS: previewIntervals 는 4개 한국어 라벨 제공', () => {
+          const preview = srs.previewIntervals(srs.createCard('w1', T0), T0);
+          for (const key of ['again', 'hard', 'good', 'easy']) {
+            assert(preview[key], `missing preview.${key}`);
+            assert(typeof preview[key].label === 'string', `preview.${key}.label must be a string`);
+            assert(/[분시간일년초]|개월|즉시/.test(preview[key].label), `unexpected label: ${preview[key].label}`);
+          }
+          assertEqual(preview.labels.again, preview.again.label);
+          assert(preview.again.ms < preview.good.ms, 'again should be sooner than good');
+          assert(preview.good.ms < preview.easy.ms, 'good should be sooner than easy');
+        });
+
+        await test('SRS: previewIntervals — review 카드 라벨 (일/개월 단위)', () => {
+          const card = {
+            wordId: 'w1', easeFactor: 2.5, interval: 30, repetitions: 4,
+            dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'review',
+          };
+          const preview = srs.previewIntervals(card, T0);
+          assert(/일|개월|년/.test(preview.good.label), `expected a day-scale label, got ${preview.good.label}`);
+          assertEqual(preview.again.label, '1분');
+        });
+
+        await test('SRS: formatDuration 단위 변환', () => {
+          assertEqual(srs.formatDuration(30_000), '30초');
+          assertEqual(srs.formatDuration(10 * 60_000), '10분');
+          assertEqual(srs.formatDuration(3 * 3_600_000), '3시간');
+          assertEqual(srs.formatDuration(86_400_000), '1일');
+          assertEqual(srs.formatDuration(4 * 86_400_000), '4일');
+          assertEqual(srs.formatDuration(30 * 86_400_000), '1개월');
+          assertEqual(srs.formatDuration(0), '즉시');
+        });
+
+        await test('SRS: buildStudyQueue 과목/ATA/유형/tier 필터', () => {
+          const queue = srs.buildStudyQueue(INDEX_FIXTURE, new Map(), {
+            subject: 'Airframe',
+            dailyNewLimit: 50,
+            now: T0,
+          });
+          assertEqual(queue.counts.matched, 4); // w3, w4, w6, w8
+          assert(queue.newCards.every((e) => e.s.includes('Airframe')), 'all new cards must be Airframe');
+
+          const ata = srs.buildStudyQueue(INDEX_FIXTURE, new Map(), { ataChapter: 'ATA 29', now: T0 });
+          assertEqual(ata.counts.matched, 2);
+          assertEqual(ata.counts.bySubject.Powerplant, 2);
+
+          const type = srs.buildStudyQueue(INDEX_FIXTURE, new Map(), { type: 'acronym', now: T0 });
+          assertEqual(type.counts.matched, 2);
+
+          const tier = srs.buildStudyQueue(INDEX_FIXTURE, new Map(), { tier: 'core', now: T0 });
+          assertEqual(tier.counts.matched, 6);
+        });
+
+        await test('SRS: buildStudyQueue 일일 신규/복습 한도 준수', () => {
+          const srsMap = new Map();
+          const past = new Date(T0 - 3_600_000).toISOString();
+          for (const entry of INDEX_FIXTURE) {
+            srsMap.set(entry.i, {
+              wordId: entry.i,
+              easeFactor: 2.5,
+              interval: 5,
+              repetitions: 2,
+              dueDate: past,
+              lastReviewedAt: new Date(T0 - 86_400_000).toISOString(),
+              lapses: 0,
+              state: 'review',
+            });
+          }
+          const queue = srs.buildStudyQueue(INDEX_FIXTURE, srsMap, {
+            dailyNewLimit: 3,
+            dailyReviewLimit: 4,
+            now: T0,
+          });
+          assertEqual(queue.dueCards.length, 4);
+          assertEqual(queue.counts.dueTotal, 8);
+          assertEqual(queue.counts.reviewLimitApplied, true);
+          assertEqual(queue.newCards.length, 0);
+        });
+
+        await test('SRS: buildStudyQueue 복습 카드는 dueDate 오름차순', () => {
+          const srsMap = new Map();
+          const order = ['w3', 'w1', 'w5', 'w2'];
+          order.forEach((id, idx) => {
+            srsMap.set(id, {
+              wordId: id, easeFactor: 2.5, interval: 2, repetitions: 1,
+              dueDate: new Date(T0 + idx * 600_000).toISOString(),
+              lastReviewedAt: null, lapses: 0, state: 'review',
+            });
+          });
+          const queue = srs.buildStudyQueue(INDEX_FIXTURE, srsMap, { now: T0 + 3_600_000 });
+          // w3 is due first (T0), then w1, w5, w2 — 10 minutes apart.
+          assertEqual(queue.dueCards.map((e) => e.i).join(','), 'w3,w1,w5,w2');
+        });
+
+        await test('SRS: buildStudyQueue 신규 카드 한도와 카운트', () => {
+          const queue = srs.buildStudyQueue(INDEX_FIXTURE, new Map(), {
+            dailyNewLimit: 5,
+            now: T0,
+          });
+          assertEqual(queue.newCards.length, 5);
+          assertEqual(queue.counts.freshTotal, 8);
+          assertEqual(queue.counts.newLimitApplied, true);
+          assertEqual(queue.counts.total, 5);
+        });
+
+        await test('SRS: countDue 는 만료된 카드만 계산', () => {
+          const srsMap = new Map([
+            ['w1', { wordId: 'w1', state: 'review', dueDate: new Date(T0 - 1000).toISOString(), interval: 1, easeFactor: 2.5, repetitions: 1, lapses: 0 }],
+            ['w2', { wordId: 'w2', state: 'review', dueDate: new Date(T0 + 100000).toISOString(), interval: 1, easeFactor: 2.5, repetitions: 1, lapses: 0 }],
+            ['w3', { wordId: 'w3', state: 'new', dueDate: new Date(T0 - 1000).toISOString(), interval: 0, easeFactor: 2.5, repetitions: 0, lapses: 0 }],
+          ]);
+          assertEqual(srs.countDue(INDEX_FIXTURE, srsMap, T0), 1);
+        });
+
+        await test('SRS: isDue / normalizeCard 경계 처리', () => {
+          assertEqual(srs.isDue(null, T0), false);
+          assertEqual(srs.isDue({ dueDate: new Date(T0).toISOString() }, T0), true);
+          assertEqual(srs.isDue({ dueDate: 'not-a-date' }, T0), false);
+          const normalized = srs.normalizeCard({ wordId: 'x' });
+          assertEqual(normalized.state, 'new');
+          assertEqual(normalized.easeFactor, 2.5);
+        });
+      }
+
+      async function searchSuite() {
+        const engine = createSearchEngine(INDEX_FIXTURE);
+
+        await test('Search: 엔진 초기화 및 인덱스 크기', () => {
+          assertEqual(engine.size, 8);
+          assert(engine.buildMs >= 0);
+        });
+
+        await test('Search: 정확히 일치하는 영단어가 최상위', () => {
+          const res = engine.search({ query: 'Aileron' });
+          assert(res.total > 0, 'expected results');
+          assertEqual(res.items[0].entry.t, 'Aileron');
+          assertEqual(res.items[0].entry.i, 'w4');
+        });
+
+        await test('Search: 대소문자·공백 무시', () => {
+          const res = engine.search({ query: '  hYDRAULIC  ' });
+          assert(res.total >= 1);
+          assertEqual(res.items[0].entry.i, 'w1');
+        });
+
+        await test('Search: 접두어 일치 정확어 우선', () => {
+          const res = engine.search({ query: 'Hydra' });
+          assertEqual(res.items[0].entry.i, 'w1');
+          assert(res.items.findIndex((it) => it.entry.i === 'w2') > 0);
+        });
+
+        await test('Search: 약어 전체표현(expansion) 검색', () => {
+          const res = engine.search({ query: 'Auxiliary' });
+          assertEqual(res.items[0].entry.i, 'w7');
+        });
+
+        await test('Search: 우리말 뜻 검색', () => {
+          const res = engine.search({ query: '유압' });
+          assert(res.total >= 2, `expected hydraulic terms, got ${res.total}`);
+          assert(res.items.some((it) => it.entry.i === 'w1'));
+          assert(res.items.some((it) => it.entry.i === 'w2'));
+        });
+
+        await test('Search: ATA 챕터 번호 검색', () => {
+          const res = engine.search({ query: 'ATA 27' });
+          assert(res.total >= 3, `expected ATA 27 entries, got ${res.total}`);
+        });
+
+        await test('Search: 과목 필터', () => {
+          const res = engine.search({ query: '', subject: 'Powerplant' });
+          assertEqual(res.total, 4); // w1, w2, w5, w7
+        });
+
+        await test('Search: 다중 필터 조합 (과목 + 유형)', () => {
+          const res = engine.search({ subject: 'Powerplant', type: 'acronym' });
+          assertEqual(res.total, 1);
+          assertEqual(res.items[0].entry.i, 'w7');
+        });
+
+        await test('Search: 페이지네이션', () => {
+          const page1 = engine.search({ query: '', limit: 3, offset: 0, withFacets: false });
+          const page2 = engine.search({ query: '', limit: 3, offset: 3, withFacets: false });
+          assertEqual(page1.total, 8);
+          assertEqual(page1.items.length, 3);
+          assertEqual(page2.items.length, 3);
+          assertEqual(page1.page, 1);
+          assertEqual(page2.page, 2);
+          const ids1 = new Set(page1.items.map((it) => it.entry.i));
+          const overlap = page2.items.filter((it) => ids1.has(it.entry.i));
+          assertEqual(overlap.length, 0);
+        });
+
+        await test('Search: 페싯(counts) 집계', () => {
+          const res = engine.search({ query: '' });
+          assertEqual(res.facets.subject.General, 1);
+          assertEqual(res.facets.subject.Airframe, 4);
+          assertEqual(res.facets.subject.Powerplant, 4);
+          assertEqual(res.facets.type.acronym, 2);
+          assertEqual(res.facets.tier.core, 6);
+        });
+
+        await test('Search: 학습상태 필터 (북마크/오답/복습)', () => {
+          const srsMap = new Map([
+            ['w1', { wordId: 'w1', state: 'review', dueDate: new Date(T0).toISOString() }],
+            ['w2', { wordId: 'w2', state: 'learning', dueDate: new Date(T0).toISOString() }],
+          ]);
+          const review = engine.search({ studyStatus: 'review', srsMap, withFacets: false });
+          assertEqual(review.total, 1);
+          assertEqual(review.items[0].entry.i, 'w1');
+
+          const learning = engine.search({ studyStatus: 'learning', srsMap, withFacets: false });
+          assertEqual(learning.total, 1);
+          assertEqual(learning.items[0].entry.i, 'w2');
+
+          const bookmarked = engine.search({
+            studyStatus: 'bookmarked',
+            bookmarkIds: new Set(['w3', 'w5']),
+            withFacets: false,
+          });
+          assertEqual(bookmarked.total, 2);
+
+          const wrong = engine.search({
+            studyStatus: 'wrong',
+            wrongIds: new Set(['w8']),
+            withFacets: false,
+          });
+          assertEqual(wrong.total, 1);
+          assertEqual(wrong.items[0].entry.i, 'w8');
+        });
+
+        await test('Search: 결과 없음', () => {
+          const res = engine.search({ query: 'zzzz-not-a-word' });
+          assertEqual(res.total, 0);
+          assertEqual(res.items.length, 0);
+          assertEqual(res.pageCount, 1);
+        });
+
+        await test('Search: 순위가 정확어 > 접두어 > 부분일치', () => {
+          const res = engine.search({ query: 'valve' });
+          const order = res.items.map((it) => it.entry.i);
+          // w2 "Hydraulic Valve" contains "valve"; w1 "Hydraulic" does not.
+          assert(order.indexOf('w2') >= 0, 'w2 should match');
+          assertEqual(order[0], 'w2');
+        });
+
+        await test('Search: 10,000 synthetic 인덱스 벤치마크 (< 50ms)', () => {
+          const big = syntheticIndex(10_000);
+          const buildStart = performance.now();
+          const bigEngine = createSearchEngine(big);
+          const buildMs = performance.now() - buildStart;
+
+          const queries = ['hydraulic', 'a', 'ATA 29', 'control', 'manifold'];
+          let worst = 0;
+          const timings = {};
+          for (const q of queries) {
+            bigEngine.clearCache();
+            const t = performance.now();
+            const res = bigEngine.search({ query: q, limit: 50 });
+            const ms = performance.now() - t;
+            timings[q] = Math.round(ms * 100) / 100;
+            worst = Math.max(worst, ms);
+            assert(res.total > 0, `query "${q}" should return results`);
+            assert(res.items.length <= 50, 'limit must be honoured');
+          }
+
+          window.__BENCHMARK__ = {
+            entries: big.length,
+            buildMs: Math.round(buildMs * 100) / 100,
+            worstQueryMs: Math.round(worst * 100) / 100,
+            timings,
+          };
+
+          assert(buildMs < 1500, `index build took ${buildMs.toFixed(1)}ms`);
+          assert(worst < 50, `worst query took ${worst.toFixed(2)}ms (limit 50ms)`);
+          log(
+            `      benchmark: ${big.length} entries · build ${buildMs.toFixed(1)}ms · worst query ${worst.toFixed(2)}ms`
+          );
+        });
+      }
+
+      async function quizSuite() {
+        const loadWords = async (ids) => ids.map((id) => WORD_RECORDS[id]).filter(Boolean);
+
+        async function checkQuestionShape(session, mode) {
+          assert(session.questions.length > 0, `${mode}: no questions generated`);
+          for (const q of session.questions) {
+            assertEqual(q.mode, mode);
+            assert(Array.isArray(q.options), 'options must be an array');
+            assert(q.options.length >= 2, `${mode}: need at least 2 options`);
+            assert(Number.isInteger(q.answerIndex), 'answerIndex must be an integer');
+            assert(
+              q.answerIndex >= 0 && q.answerIndex < q.options.length,
+              `answerIndex ${q.answerIndex} out of range`
+            );
+            assertEqual(q.options[q.answerIndex].correct, true, 'answer option must be flagged correct');
+            assertEqual(
+              q.options.filter((o) => o.correct).length,
+              1,
+              'exactly one correct option'
+            );
+
+            const texts = q.options.map((o) => String(o.text || '').trim().toLowerCase());
+            assertEqual(new Set(texts).size, texts.length, `${mode}: duplicate options detected`);
+            assert(
+              texts.every((t) => t.length > 0),
+              `${mode}: empty option text`
+            );
+            assert(q.prompt && q.prompt.primary, `${mode}: missing prompt`);
+          }
+        }
+
+        await test('Quiz: en-to-ko 모드', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'en-to-ko',
+            count: 5,
+            seed: 42,
+          });
+          await checkQuestionShape(session, 'en-to-ko');
+          const first = session.questions[0];
+          assertEqual(first.prompt.kind, 'term');
+          assert(first.prompt.primary.length > 0, 'prompt should show the English term');
+        });
+
+        await test('Quiz: ko-to-en 모드', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'ko-to-en',
+            count: 5,
+            seed: 7,
+          });
+          await checkQuestionShape(session, 'ko-to-en');
+          assertEqual(session.questions[0].prompt.kind, 'meaning');
+        });
+
+        await test('Quiz: acronym 모드 (전체표현 선택)', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'acronym',
+            count: 2,
+            seed: 99,
+          });
+          await checkQuestionShape(session, 'acronym');
+          for (const q of session.questions) {
+            assertEqual(q.meta.type, 'acronym');
+            assert(q.meta.expansion, 'acronym stem must have an expansion');
+          }
+        });
+
+        await test('Quiz: def-to-term 모드 (전체 레코드 필요)', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'def-to-term',
+            count: 4,
+            seed: 5,
+            loadWords,
+          });
+          await checkQuestionShape(session, 'def-to-term');
+          for (const q of session.questions) {
+            assert(q.meta.definition, 'definition must be attached');
+            assert(q.prompt.primary.includes(' ') || q.prompt.primary.length > 10, 'definition prompt');
+          }
+        });
+
+        await test('Quiz: def-to-term 은 loadWords 없으면 예외', async () => {
+          let threw = false;
+          try {
+            await quiz.generateQuiz({ indexEntries: INDEX_FIXTURE, mode: 'def-to-term' });
+          } catch (_) {
+            threw = true;
+          }
+          assert(threw, 'expected def-to-term without loadWords to throw');
+        });
+
+        await test('Quiz: 동일 seed → 동일 문제 (결정론)', async () => {
+          const a = await quiz.generateQuiz({ indexEntries: INDEX_FIXTURE, mode: 'en-to-ko', count: 5, seed: 1234 });
+          const b = await quiz.generateQuiz({ indexEntries: INDEX_FIXTURE, mode: 'en-to-ko', count: 5, seed: 1234 });
+          assertEqual(a.questions.length, b.questions.length);
+          for (let i = 0; i < a.questions.length; i++) {
+            assertEqual(a.questions[i].id, b.questions[i].id);
+            assertEqual(
+              a.questions[i].options.map((o) => o.id).join(','),
+              b.questions[i].options.map((o) => o.id).join(',')
+            );
+          }
+        });
+
+        await test('Quiz: 보기 중복 없음 + 정답 인덱스 유효 (전 모드)', async () => {
+          for (const mode of quiz.MODE_LIST) {
+            const session = await quiz.generateQuiz({
+              indexEntries: INDEX_FIXTURE,
+              mode,
+              count: 4,
+              seed: 2026,
+              loadWords,
+            });
+            await checkQuestionShape(session, mode);
+          }
+        });
+
+        await test('Quiz: checkAnswer / summarize', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'en-to-ko',
+            count: 4,
+            seed: 11,
+          });
+          const first = session.questions[0];
+          const good = quiz.checkAnswer(session, 0, first.answerIndex);
+          assertEqual(good.correct, true);
+
+          const second = session.questions[1];
+          const wrongIndex = (second.answerIndex + 1) % second.options.length;
+          const bad = quiz.checkAnswer(session, 1, wrongIndex);
+          assertEqual(bad.correct, false);
+          assert(session.wrongWordIds.includes(second.wordId));
+
+          const summary = quiz.summarize(session);
+          assertEqual(summary.answered, 2);
+          assertEqual(summary.correct, 1);
+          assertEqual(summary.accuracy, 50);
+          assertEqual(summary.remaining, 2);
+          assertEqual(summary.finished, false);
+
+          // Repeat answers must not double count.
+          const repeated = quiz.checkAnswer(session, 0, first.answerIndex);
+          assertEqual(repeated.repeated, true);
+          assertEqual(quiz.summarize(session).answered, 2);
+        });
+
+        await test('Quiz: 세션 완료 감지', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'en-to-ko',
+            count: 3,
+            seed: 3,
+          });
+          session.questions.forEach((q, i) => quiz.checkAnswer(session, i, q.answerIndex));
+          assertEqual(session.finished, true);
+          const summary = quiz.summarize(session);
+          assertEqual(summary.remaining, 0);
+          assertEqual(summary.accuracy, 100);
+        });
+
+        await test('Quiz: excludeIds 제외', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'en-to-ko',
+            count: 10,
+            seed: 8,
+            excludeIds: ['w1', 'w2'],
+          });
+          const ids = session.questions.map((q) => q.id);
+          assert(!ids.includes('w1'), 'w1 must be excluded');
+          assert(!ids.includes('w2'), 'w2 must be excluded');
+        });
+
+        await test('Quiz: 데이터가 없으면 빈 세션 (크래시 없음)', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: [],
+            mode: 'en-to-ko',
+            count: 5,
+          });
+          assertEqual(session.questions.length, 0);
+          assertEqual(session.finished, true);
+          assert(session.notice, 'empty session should carry a notice');
+          assertEqual(quiz.summarize(session).total, 0);
+        });
+
+        await test('Quiz: 약어 모드는 acronym 외 스템을 쓰지 않음', async () => {
+          const session = await quiz.generateQuiz({
+            indexEntries: INDEX_FIXTURE,
+            mode: 'acronym',
+            count: 5,
+            seed: 21,
+          });
+          assert(session.questions.length > 0);
+          for (const q of session.questions) {
+            assertEqual(q.meta.type, 'acronym');
+          }
+        });
+
+        await test('Quiz: mulberry32 시드 결정론', () => {
+          const a = quiz.mulberry32(7);
+          const b = quiz.mulberry32(7);
+          const c = quiz.mulberry32(8);
+          const seqA = [a(), a(), a()];
+          const seqB = [b(), b(), b()];
+          const seqC = [c(), c(), c()];
+          assertEqual(seqA.join(','), seqB.join(','));
+          assert(seqA.join(',') !== seqC.join(','), 'different seeds should differ');
+          assert(seqA.every((v) => v >= 0 && v < 1), 'rng must stay in [0,1)');
+        });
+      }
+
+      async function storeSuite() {
+        /* Snapshot the real database so destructive tests can be undone. */
+        let snapshot = null;
+        try {
+          snapshot = await store.exportBackup();
+          log(`      snapshot: srs=${snapshot.counts.srs} bookmarks=${snapshot.counts.bookmarks} wrong=${snapshot.counts.wrongNotes} daily=${snapshot.counts.dailyStats}`);
+        } catch (err) {
+          log(`      snapshot failed: ${err.message}`);
+        }
+
+        const TEST_ID = '__test_word__';
+        const TEST_DATE = '1999-01-02';
+
+        try {
+          await test('Store: 데이터베이스 오픈 및 스토어 확인', async () => {
+            const db = await store.openDatabase();
+            assert(db, 'database handle missing');
+            for (const name of store.STORE_NAMES) {
+              assert(db.objectStoreNames.contains(name), `missing object store: ${name}`);
+            }
+          });
+
+          await test('Store: meta put/get/delete 왕복', async () => {
+            await store.setSetting('__test_key__', { hello: 'world' });
+            const value = await store.getSetting('__test_key__');
+            assertEqual(JSON.stringify(value), JSON.stringify({ hello: 'world' }));
+            assertEqual(await store.getSetting('__test_missing__', 'fallback'), 'fallback');
+            await store.remove(store.STORE.META, '__test_key__');
+            assertEqual(await store.getSetting('__test_key__', null), null);
+          });
+
+          await test('Store: SRS 레코드 저장/조회', async () => {
+            const record = {
+              wordId: TEST_ID,
+              easeFactor: 2.36,
+              interval: 7,
+              repetitions: 2,
+              dueDate: new Date(T0).toISOString(),
+              lastReviewedAt: new Date(T0).toISOString(),
+              lapses: 1,
+              state: 'review',
+            };
+            await store.saveSrs(record);
+            const loaded = await store.getSrs(TEST_ID);
+            assertEqual(loaded.easeFactor, 2.36);
+            assertEqual(loaded.state, 'review');
+
+            const map = await store.getAllSrs();
+            assert(map instanceof Map);
+            assert(map.has(TEST_ID));
+          });
+
+          await test('Store: 북마크 토글', async () => {
+            assertEqual(await store.isBookmarked(TEST_ID), false);
+            await store.toggleBookmark(TEST_ID);
+            assertEqual(await store.isBookmarked(TEST_ID), true);
+            const bookmarks = await store.getAllBookmarks();
+            assert(bookmarks.has(TEST_ID));
+            await store.toggleBookmark(TEST_ID);
+            assertEqual(await store.isBookmarked(TEST_ID), false);
+          });
+
+          await test('Store: 오답 노트 누적', async () => {
+            await store.clearWrong(TEST_ID);
+            const first = await store.recordWrong(TEST_ID, 'en-to-ko', T0);
+            assertEqual(first.wrongCount, 1);
+            assertEqual(first.lastMode, 'en-to-ko');
+            const second = await store.recordWrong(TEST_ID, 'quiz', T0 + 1000);
+            assertEqual(second.wrongCount, 2);
+            assertEqual(second.lastMode, 'quiz');
+            const wrong = await store.getAllWrongNotes();
+            assert(wrong.has(TEST_ID));
+            await store.clearWrong(TEST_ID);
+          });
+
+          await test('Store: 일별 통계 누적', async () => {
+            await store.remove(store.STORE.DAILY_STATS, TEST_DATE);
+            await store.bumpDailyStats(TEST_DATE, { reviewed: 3, learned: 2 });
+            await store.bumpDailyStats(TEST_DATE, { quizCorrect: 4, quizTotal: 5 });
+            const stats = await store.getDailyStats(TEST_DATE);
+            assertEqual(stats.reviewed, 3);
+            assertEqual(stats.learned, 2);
+            assertEqual(stats.quizCorrect, 4);
+            assertEqual(stats.quizTotal, 5);
+
+            const range = await store.getDailyStatsRange('1999-01-01', '1999-01-31');
+            assert(range.some((r) => r.date === TEST_DATE));
+          });
+
+          await test('Store: dateKey 형식 (YYYY-MM-DD)', () => {
+            assertEqual(store.dateKey(new Date(2026, 0, 5)), '2026-01-05');
+            assertEqual(store.dateKey(new Date(2026, 11, 31)), '2026-12-31');
+            assert(/^\d{4}-\d{2}-\d{2}$/.test(store.todayKey(T0)));
+          });
+
+          await test('Store: 청크 캐시 저장/조회', async () => {
+            const data = { [TEST_ID]: { id: TEST_ID, term: 'Test' } };
+            await store.saveChunk('__test_chunk__', data, 'sha-test');
+            const loaded = await store.getChunk('__test_chunk__');
+            assertEqual(loaded[TEST_ID].term, 'Test');
+            const info = await store.chunkCacheInfo();
+            assert(info.chunks.some((c) => c.chunkId === '__test_chunk__'));
+            await store.remove(store.STORE.CHUNKS, '__test_chunk__');
+          });
+
+          await test('Store: 요약 통계', async () => {
+            const summary = await store.getSummaryStats({ now: T0, totalWords: 100 });
+            assert(summary.totalWords === 100);
+            assert(typeof summary.studied === 'number');
+            assert(typeof summary.due === 'number');
+            assert(summary.progressPercent >= 0 && summary.progressPercent <= 100);
+          });
+
+          await test('Store: exportBackup 구조', async () => {
+            const backup = await store.exportBackup();
+            assertEqual(backup.schemaVersion, 1);
+            assertEqual(backup.app, 'ap-vocab');
+            assert(typeof backup.exportedAt === 'string');
+            for (const key of ['srs', 'bookmarks', 'wrongNotes', 'dailyStats', 'settings']) {
+              assert(backup[key] && typeof backup[key] === 'object', `backup.${key} missing`);
+            }
+            assert(backup.srs[TEST_ID], 'exported SRS should contain the test record');
+          });
+
+          await test('Store: importBackup — 잘못된 페이로드 거부', async () => {
+            const bad = [
+              null,
+              'not an object',
+              42,
+              [],
+              { schemaVersion: 'one' },
+              { schemaVersion: 99, srs: {} },
+              { schemaVersion: 1, srs: 'nope' },
+              { schemaVersion: 1, bookmarks: 7 },
+              { schemaVersion: 1, settings: [] },
+            ];
+            for (const payload of bad) {
+              let threw = false;
+              try {
+                await store.importBackup(payload, { mode: 'replace' });
+              } catch (_) {
+                threw = true;
+              }
+              assert(threw, `invalid backup should throw: ${JSON.stringify(payload)}`);
+            }
+          });
+
+          await test('Store: importBackup — replace 모드는 전체 교체', async () => {
+            const payload = {
+              schemaVersion: 1,
+              exportedAt: new Date().toISOString(),
+              srs: {
+                [TEST_ID]: {
+                  wordId: TEST_ID, easeFactor: 2.1, interval: 3, repetitions: 1,
+                  dueDate: new Date(T0).toISOString(), lastReviewedAt: new Date(T0).toISOString(),
+                  lapses: 0, state: 'review',
+                },
+                '__test_other__': {
+                  wordId: '__test_other__', easeFactor: 2.5, interval: 1, repetitions: 0,
+                  dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'new',
+                },
+              },
+              bookmarks: { [TEST_ID]: { wordId: TEST_ID, createdAt: new Date(T0).toISOString() } },
+              wrongNotes: {},
+              dailyStats: { [TEST_DATE]: { date: TEST_DATE, reviewed: 9, learned: 9, quizCorrect: 9, quizTotal: 9 } },
+              settings: { dailyNewLimit: 33 },
+            };
+
+            const summary = await store.importBackup(payload, { mode: 'replace' });
+            assertEqual(summary.mode, 'replace');
+            assertEqual(summary.imported.srs, 2);
+            assertEqual(summary.imported.bookmarks, 1);
+            assertEqual(summary.imported.dailyStats, 1);
+
+            const record = await store.getSrs(TEST_ID);
+            assertEqual(record.easeFactor, 2.1);
+            assertEqual((await store.getSetting('dailyNewLimit')), 33);
+          });
+
+          await test('Store: importBackup — merge 모드는 최신 기록 유지', async () => {
+            // Existing card is newer than the incoming one → existing wins.
+            const newerExisting = {
+              wordId: TEST_ID, easeFactor: 2.9, interval: 30, repetitions: 9,
+              dueDate: new Date(T0 + 86_400_000).toISOString(),
+              lastReviewedAt: new Date(T0 + 86_400_000).toISOString(),
+              lapses: 4, state: 'review',
+            };
+            await store.saveSrs(newerExisting);
+
+            const payload = {
+              schemaVersion: 1,
+              exportedAt: new Date().toISOString(),
+              srs: {
+                [TEST_ID]: {
+                  wordId: TEST_ID, easeFactor: 1.5, interval: 1, repetitions: 0,
+                  dueDate: new Date(T0 - 86_400_000).toISOString(),
+                  lastReviewedAt: new Date(T0 - 86_400_000).toISOString(),
+                  lapses: 9, state: 'learning',
+                },
+                '__test_merged__': {
+                  wordId: '__test_merged__', easeFactor: 2.5, interval: 2, repetitions: 1,
+                  dueDate: new Date(T0).toISOString(), lastReviewedAt: new Date(T0).toISOString(),
+                  lapses: 0, state: 'review',
+                },
+              },
+              bookmarks: {},
+              wrongNotes: {},
+              dailyStats: {},
+              settings: {},
+            };
+
+            const summary = await store.importBackup(payload, { mode: 'merge' });
+            assertEqual(summary.mode, 'merge');
+            const kept = await store.getSrs(TEST_ID);
+            assertEqual(kept.easeFactor, 2.9, 'newer existing record must survive the merge');
+            assert(await store.getSrs('__test_merged__'), 'new record should be added');
+
+            // Now the incoming record is newer → it wins.
+            const olderExisting = {
+              ...kept,
+              lastReviewedAt: new Date(T0 - 10 * 86_400_000).toISOString(),
+            };
+            await store.saveSrs(olderExisting);
+            await store.importBackup(payload, { mode: 'merge' });
+            const replaced = await store.getSrs(TEST_ID);
+            assertEqual(replaced.easeFactor, 1.5, 'newer incoming record must replace the older one');
+          });
+
+          await test('Store: importBackup — 배열 형식 백업도 허용', async () => {
+            const payload = {
+              schemaVersion: 1,
+              srs: [
+                {
+                  wordId: '__test_array__', easeFactor: 2.5, interval: 1, repetitions: 0,
+                  dueDate: new Date(T0).toISOString(), lastReviewedAt: null, lapses: 0, state: 'new',
+                },
+              ],
+              bookmarks: [{ wordId: '__test_array__', createdAt: new Date(T0).toISOString() }],
+              wrongNotes: [],
+              dailyStats: [],
+            };
+            const summary = await store.importBackup(payload, { mode: 'replace' });
+            assertEqual(summary.imported.srs, 1);
+            assert(await store.getSrs('__test_array__'));
+          });
+
+          await test('Store: resetAll 후 스냅샷 복원', async () => {
+            await store.resetAll({ keepChunks: true });
+            assertEqual((await store.count(store.STORE.SRS)), 0);
+            assertEqual((await store.count(store.STORE.BOOKMARKS)), 0);
+
+            if (snapshot) {
+              const restored = await store.importBackup(snapshot, { mode: 'replace' });
+              assert(restored.imported.srs >= 0);
+              const after = await store.exportBackup();
+              assertEqual(after.counts.srs, snapshot.counts.srs);
+              assertEqual(after.counts.bookmarks, snapshot.counts.bookmarks);
+              assertEqual(after.counts.wrongNotes, snapshot.counts.wrongNotes);
+            }
+          });
+
+          await test('Store: databaseInfo 집계', async () => {
+            const info = await store.databaseInfo();
+            assertEqual(info.name, 'ap_vocab_db');
+            assertEqual(info.version, 1);
+            for (const name of store.STORE_NAMES) {
+              assert(typeof info.stores[name] === 'number', `store count missing: ${name}`);
+            }
+          });
+        } finally {
+          /* Best-effort cleanup + restore, even if a test exploded. */
+          try {
+            await store.remove(store.STORE.SRS, TEST_ID);
+            await store.remove(store.STORE.BOOKMARKS, TEST_ID);
+            await store.remove(store.STORE.WRONG_NOTES, TEST_ID);
+            await store.remove(store.STORE.DAILY_STATS, TEST_DATE);
+            await store.remove(store.STORE.CHUNKS, '__test_chunk__');
+            await store.remove(store.STORE.SRS, '__test_other__');
+            await store.remove(store.STORE.SRS, '__test_merged__');
+            await store.remove(store.STORE.SRS, '__test_array__');
+            await store.remove(store.STORE.BOOKMARKS, '__test_array__');
+            await store.remove(store.STORE.META, '__test_key__');
+            if (snapshot) await store.importBackup(snapshot, { mode: 'replace' });
+          } catch (err) {
+            log(`      cleanup warning: ${err.message}`);
+          }
+        }
+      }
+
+      /* ======================================================================
+         Run
+         ====================================================================== */
+
+      async function runAll() {
+        results.length = 0;
+        tbody.innerHTML = '';
+        summaryEl.innerHTML = '';
+        bannerEl.innerHTML = '';
+        logEl.textContent = '';
+        counter = 0;
+
+        const started = performance.now();
+        log('엔진 자동 테스트 시작…');
+
+        await suite('SRS', srsSuite);
+        await suite('Search', searchSuite);
+        await suite('Quiz', quizSuite);
+        await suite('IndexedDB', storeSuite);
+
+        const summary = renderSummary();
+        log(
+          `완료: ${summary.passed}/${summary.total} 통과, ${summary.failed} 실패, ${Math.round(performance.now() - started)}ms`
+        );
+        return summary;
+      }
+
+      document.getElementById('btn-run').addEventListener('click', () => {
+        runAll().catch((err) => log(`치명적 오류: ${err.message}`));
+      });
+
+      window.__RUN_ENGINE_TESTS__ = runAll;
+      runAll().catch((err) => {
+        log(`치명적 오류: ${err.message}`);
+        renderSummary();
+      });
+    </script>
+  </body>
+</html>
