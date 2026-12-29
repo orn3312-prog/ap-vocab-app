@@ -1,0 +1,65 @@
+{
+  "version": "p1-14781511da11",
+  "totalCount": 120,
+  "chunkSize": 500,
+  "chunks": [
+    {
+      "id": "chunk-000",
+      "path": "chunks/chunk-000.json",
+      "count": 120,
+      "sha256": "7b899fdb0f8a41d0eb10f243e631a2aa18a67b0a47abdd21ec05439bcd5d2908"
+    }
+  ],
+  "indexPath": "index.json",
+  "taxonomyPath": "taxonomy.json",
+  "stats": {
+    "bySubject": {
+      "Airframe": 40,
+      "General": 40,
+      "Powerplant": 40
+    },
+    "byType": {
+      "acronym": 32,
+      "regulation": 2,
+      "term": 80,
+      "tool": 6
+    },
+    "byTier": {
+      "core": 72,
+      "standard": 41,
+      "advanced": 7
+    },
+    "byAta": {
+      "ATA 00": 19,
+      "ATA 05": 9,
+      "ATA 06": 6,
+      "ATA 07": 1,
+      "ATA 10": 1,
+      "ATA 11": 1,
+      "ATA 12": 1,
+      "ATA 20": 5,
+      "ATA 21": 1,
+      "ATA 22": 2,
+      "ATA 24": 3,
+      "ATA 26": 1,
+      "ATA 27": 7,
+      "ATA 28": 4,
+      "ATA 29": 2,
+      "ATA 32": 5,
+      "ATA 34": 2,
+      "ATA 49": 1,
+      "ATA 51": 10,
+      "ATA 56": 1,
+      "ATA 61": 5,
+      "ATA 71": 2,
+      "ATA 72": 13,
+      "ATA 73": 7,
+      "ATA 74": 3,
+      "ATA 75": 2,
+      "ATA 77": 3,
+      "ATA 78": 1,
+      "ATA 79": 1,
+      "ATA 80": 1
+    }
+  }
+}
