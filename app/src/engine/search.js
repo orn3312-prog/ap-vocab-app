@@ -10,8 +10,9 @@
    ========================================================================== */
 
 export const SUBJECTS = Object.freeze(['ALL', 'General', 'Airframe', 'Powerplant']);
-export const TYPES = Object.freeze(['ALL', 'term', 'acronym', 'phrase', 'abbreviation']);
-export const TIERS = Object.freeze(['ALL', 'core', 'extended', 'advanced']);
+/* Kept in sync with pipeline/schema.py — TYPES / TIERS. */
+export const TYPES = Object.freeze(['ALL', 'term', 'acronym', 'tool', 'regulation', 'phrase']);
+export const TIERS = Object.freeze(['ALL', 'core', 'standard', 'advanced']);
 export const STUDY_STATUSES = Object.freeze([
   'ALL',
   'new',

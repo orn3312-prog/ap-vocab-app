@@ -117,7 +117,7 @@
 
     <script type="module">
       import * as srs from '../src/engine/srs.js';
-      import { createSearchEngine } from '../src/engine/search.js';
+      import { createSearchEngine, SUBJECTS, TYPES, TIERS } from '../src/engine/search.js';
       import * as quiz from '../src/engine/quiz.js';
       import * as store from '../src/db/store.js';
 
@@ -264,9 +264,9 @@
         { i: 'w2', t: 'Hydraulic Valve', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 29', p: 'hydraulics', k: '유압 밸브', r: 'core', c: 'chunk-000' },
         { i: 'w3', t: 'AIL', x: 'Aileron', y: 'acronym', s: ['Airframe'], a: 'ATA 27', p: 'flight controls', k: '에일러론', r: 'core', c: 'chunk-000' },
         { i: 'w4', t: 'Aileron', x: null, y: 'term', s: ['Airframe'], a: 'ATA 27', p: 'flight controls', k: '에일러론', r: 'core', c: 'chunk-000' },
-        { i: 'w5', t: 'Magnetos', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 74', p: 'ignition', k: '마그네토', r: 'extended', c: 'chunk-000' },
+        { i: 'w5', t: 'Magnetos', x: null, y: 'term', s: ['Powerplant'], a: 'ATA 74', p: 'ignition', k: '마그네토', r: 'standard', c: 'chunk-000' },
         { i: 'w6', t: 'Flap', x: null, y: 'term', s: ['Airframe', 'General'], a: 'ATA 27', p: 'high lift', k: '플랩', r: 'core', c: 'chunk-001' },
-        { i: 'w7', t: 'APU', x: 'Auxiliary Power Unit', y: 'acronym', s: ['Powerplant'], a: 'ATA 49', p: 'auxiliary power', k: '보조 동력 장치', r: 'extended', c: 'chunk-001' },
+        { i: 'w7', t: 'APU', x: 'Auxiliary Power Unit', y: 'acronym', s: ['Powerplant'], a: 'ATA 49', p: 'auxiliary power', k: '보조 동력 장치', r: 'standard', c: 'chunk-001' },
         { i: 'w8', t: 'Skid', x: null, y: 'term', s: ['Airframe'], a: 'ATA 32', p: 'landing gear', k: '미끄럼', r: 'core', c: 'chunk-001' },
       ];
 
@@ -287,7 +287,7 @@
         const atas = ['ATA 05', 'ATA 27', 'ATA 28', 'ATA 29', 'ATA 32', 'ATA 49', 'ATA 71', 'ATA 72', 'ATA 73', 'ATA 74', 'ATA 78'];
         const bases = ['hydraulic', 'valve', 'actuator', 'pump', 'filter', 'line', 'fitting', 'cylinder', 'servo', 'accumulator', 'pressure', 'relief', 'check', 'solenoid', 'manifold', 'gauge', 'sensor', 'switch', 'bearing', 'gearbox', 'turbine', 'combustor', 'injector', 'nozzle', 'flap', 'slat', 'aileron', 'elevator', 'rudder', 'landing'];
         const kinds = ['assembly', 'unit', 'system', 'panel', 'cover', 'seal', 'gasket', 'bolt', 'nut', 'kit'];
-        const tiers = ['core', 'extended', 'advanced'];
+        const tiers = ['core', 'standard', 'advanced'];
         const out = new Array(count);
         for (let i = 0; i < count; i++) {
           const base = bases[i % bases.length];
@@ -601,6 +601,12 @@
 
       async function searchSuite() {
         const engine = createSearchEngine(INDEX_FIXTURE);
+
+        await test('Search: SUBJECTS/TYPES/TIERS 상수가 pipeline/schema.py와 정렬됨', () => {
+          assertEqual(SUBJECTS.join(','), 'ALL,General,Airframe,Powerplant');
+          assertEqual(TYPES.join(','), 'ALL,term,acronym,tool,regulation,phrase');
+          assertEqual(TIERS.join(','), 'ALL,core,standard,advanced');
+        });
 
         await test('Search: 엔진 초기화 및 인덱스 크기', () => {
           assertEqual(engine.size, 8);

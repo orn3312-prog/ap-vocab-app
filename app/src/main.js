@@ -8,8 +8,9 @@
 
 import * as store from './db/store.js';
 import * as loader from './data/loader.js';
+import * as srs from './engine/srs.js';
 import { createRouter, ROUTES, DEFAULT_ROUTE } from './router.js';
-import { views } from './views/placeholders.js';
+import { views } from './views/index.js';
 
 const THEME_KEY = 'ap_vocab_theme';
 
@@ -190,13 +191,32 @@ async function boot() {
   loader.subscribe(refreshHeader);
 
   /* Router --------------------------------------------------------------- */
+  /* Cached SRS due count — the router's getBadge is called synchronously, so
+     views refresh it via ctx.refreshBadge() after data load / each review. */
+  let srsDueCount = 0;
+  async function refreshSrsBadge() {
+    try {
+      const srsMap = await store.getAllSrs();
+      srsDueCount = srs.countDue(loader.getIndexEntries(), srsMap);
+    } catch (_) {
+      srsDueCount = 0;
+    }
+    return srsDueCount;
+  }
+
   const ctx = {
     dbReady,
     router: null,
     toast,
+    /* Transient preset handed from one view to the next (dashboard links). */
+    nextPreset: null,
     setTheme: (preference) => {
       themePreference = preference;
       applyThemePreference(preference);
+    },
+    refreshBadge: async () => {
+      await refreshSrsBadge();
+      router.refresh();
     },
   };
 
@@ -206,7 +226,7 @@ async function boot() {
     bottomNav,
     views,
     ctx,
-    getBadge: () => 0,
+    getBadge: () => srsDueCount,
   });
   ctx.router = router;
 
@@ -216,12 +236,14 @@ async function boot() {
   router.start();
 
   dataPromise
-    .then((state) => {
+    .then(async (state) => {
       refreshHeader();
+      await refreshSrsBadge();
       if (!state.available && state.status === loader.STATUS.EMPTY) {
         toast('단어 데이터가 아직 없습니다. Phase 1 셸 미리보기 상태입니다.', 'info', 5000);
       }
       router.rerender();
+      router.refresh();
     })
     .catch((err) => {
       console.error('[loader] unexpected failure:', err);
