@@ -1,0 +1,15 @@
+{
+  "recordsIn": 120,
+  "recordsOut": 120,
+  "duplicatesMerged": 0,
+  "conflicts": [],
+  "acronymLinks": [],
+  "inputFiles": [
+    "data/batches/seed/core-sample.jsonl"
+  ],
+  "ids": {
+    "explicit": 0,
+    "generated": 120,
+    "slugCollisions": 0
+  }
+}
