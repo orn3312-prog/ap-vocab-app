@@ -1,65 +1,107 @@
 {
-  "version": "p1-14781511da11",
-  "totalCount": 120,
+  "version": "p1-dab9aa80106c",
+  "totalCount": 2386,
   "chunkSize": 500,
   "chunks": [
     {
       "id": "chunk-000",
       "path": "chunks/chunk-000.json",
-      "count": 120,
-      "sha256": "7b899fdb0f8a41d0eb10f243e631a2aa18a67b0a47abdd21ec05439bcd5d2908"
+      "count": 500,
+      "sha256": "a7c6ad4e982d4a14d82dbc86df2ebc6bab8022137d0b9795e607d9b54226d699"
+    },
+    {
+      "id": "chunk-001",
+      "path": "chunks/chunk-001.json",
+      "count": 500,
+      "sha256": "539d96021d85ecaaaee9f3a82ff07a22a2dcb4c6a94e75571e984555482f81db"
+    },
+    {
+      "id": "chunk-002",
+      "path": "chunks/chunk-002.json",
+      "count": 500,
+      "sha256": "9f416bb460a71a13ef69264b052a6c27c48d8a6a233212da2bcf2745964a30c0"
+    },
+    {
+      "id": "chunk-003",
+      "path": "chunks/chunk-003.json",
+      "count": 500,
+      "sha256": "c3ab4aa1c8e6991c2e33e555b0fe3507240fc216bdabe5aff4d2a26935f62955"
+    },
+    {
+      "id": "chunk-004",
+      "path": "chunks/chunk-004.json",
+      "count": 386,
+      "sha256": "76da71f6ac2d2be3ab54bd3c27fe8e9854356168b2d1465c818ed971f30d849f"
     }
   ],
   "indexPath": "index.json",
   "taxonomyPath": "taxonomy.json",
   "stats": {
     "bySubject": {
-      "Airframe": 40,
-      "General": 40,
-      "Powerplant": 40
+      "Airframe": 852,
+      "General": 840,
+      "Powerplant": 848
     },
     "byType": {
-      "acronym": 32,
+      "acronym": 368,
+      "phrase": 1,
       "regulation": 2,
-      "term": 80,
-      "tool": 6
+      "term": 1996,
+      "tool": 19
     },
     "byTier": {
-      "core": 72,
-      "standard": 41,
-      "advanced": 7
+      "core": 992,
+      "standard": 1047,
+      "advanced": 347
     },
     "byAta": {
-      "ATA 00": 19,
-      "ATA 05": 9,
-      "ATA 06": 6,
-      "ATA 07": 1,
-      "ATA 10": 1,
-      "ATA 11": 1,
-      "ATA 12": 1,
-      "ATA 20": 5,
-      "ATA 21": 1,
-      "ATA 22": 2,
-      "ATA 24": 3,
-      "ATA 26": 1,
-      "ATA 27": 7,
-      "ATA 28": 4,
-      "ATA 29": 2,
-      "ATA 32": 5,
-      "ATA 34": 2,
-      "ATA 49": 1,
-      "ATA 51": 10,
-      "ATA 56": 1,
-      "ATA 61": 5,
-      "ATA 71": 2,
-      "ATA 72": 13,
-      "ATA 73": 7,
-      "ATA 74": 3,
-      "ATA 75": 2,
-      "ATA 77": 3,
-      "ATA 78": 1,
-      "ATA 79": 1,
-      "ATA 80": 1
+      "ATA 00": 384,
+      "ATA 05": 45,
+      "ATA 06": 23,
+      "ATA 07": 24,
+      "ATA 08": 41,
+      "ATA 09": 11,
+      "ATA 10": 12,
+      "ATA 11": 13,
+      "ATA 12": 22,
+      "ATA 20": 56,
+      "ATA 21": 38,
+      "ATA 22": 18,
+      "ATA 23": 36,
+      "ATA 24": 153,
+      "ATA 25": 24,
+      "ATA 26": 29,
+      "ATA 27": 59,
+      "ATA 28": 44,
+      "ATA 29": 47,
+      "ATA 30": 33,
+      "ATA 31": 40,
+      "ATA 32": 55,
+      "ATA 33": 22,
+      "ATA 34": 54,
+      "ATA 35": 26,
+      "ATA 36": 24,
+      "ATA 38": 14,
+      "ATA 49": 44,
+      "ATA 51": 149,
+      "ATA 52": 16,
+      "ATA 53": 22,
+      "ATA 54": 36,
+      "ATA 55": 16,
+      "ATA 56": 15,
+      "ATA 57": 33,
+      "ATA 61": 60,
+      "ATA 70": 47,
+      "ATA 71": 33,
+      "ATA 72": 129,
+      "ATA 73": 64,
+      "ATA 74": 51,
+      "ATA 75": 56,
+      "ATA 76": 55,
+      "ATA 77": 60,
+      "ATA 78": 50,
+      "ATA 79": 51,
+      "ATA 80": 52
     }
   }
 }
