@@ -1285,6 +1285,274 @@
           assertEqual(r6.day.date, TODAY);
           assertEqual(r6.day.dayNumber, 1, 'future days must stay locked out of numbering');
         });
+
+        /* --- applySettingsToTodayPlan (settings save applies to today) ----- */
+
+        const SHUFFLE_ALL = {
+          dailyNewLimit: 20,
+          flashcardPlanMode: 'shuffle',
+          flashcardPlanSubject: 'ALL',
+          flashcardPlanAta: 'ALL',
+        };
+
+        await test('DailyPlan: applySettingsToTodayPlan — 30 → 10 축소 (본 3 단어 보존 · 커서 클램프)', () => {
+          const TODAY = '2026-12-30';
+          const day = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: TODAY,
+            deck: dailyPlan.generateDailyDeck(index, [], new Map(), {
+              date: TODAY,
+              dayNumber: 1,
+              limit: 30,
+            }),
+            now: T0,
+          });
+          const viewed = day.flashcardWordIds.slice(0, 3);
+          day.viewedWordIds = [...viewed];
+          day.cursor = 2;
+          day.reviewedWordIds = [...viewed];
+          day.createdAt = '2026-01-01T00:00:00.000Z';
+
+          const updated = dailyPlan.applySettingsToTodayPlan(
+            day,
+            [day],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 10 },
+            T0 + 60_000
+          );
+
+          assertEqual(updated.flashcardWordIds.length, 10, '30 → 10 must yield exactly 10 words');
+          assertEqual(new Set(updated.flashcardWordIds).size, 10, 'no duplicate words');
+          assert(
+            updated.flashcardWordIds.slice(0, 3).join(',') === viewed.join(','),
+            'the 3 viewed words keep their deck-order positions first'
+          );
+          for (const id of viewed) {
+            assert(updated.flashcardWordIds.includes(id), `viewed word ${id} must be kept`);
+          }
+          assertEqual(updated.viewedWordIds.join(','), viewed.join(','), 'viewed progress preserved');
+          assertEqual(updated.cursor, 2, 'cursor stays valid inside the new deck');
+          assertEqual(updated.reviewedWordIds.join(','), viewed.join(','), 'reviewed history preserved');
+          assertEqual(updated.dayNumber, 1, 'same day number');
+          assertEqual(updated.date, TODAY, 'same date');
+          assertEqual(updated.createdAt, '2026-01-01T00:00:00.000Z', 'createdAt preserved');
+          assertEqual(updated.updatedAt, new Date(T0 + 60_000).toISOString(), 'updatedAt stamped');
+          assertEqual(updated.targetCount, 10);
+          assertEqual(updated.completed, false);
+
+          /* Cursor beyond the new deck length is clamped safely. */
+          const farCursor = dailyPlan.applySettingsToTodayPlan(
+            { ...day, cursor: 25 },
+            [day],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 10 },
+            T0 + 60_000
+          );
+          assertEqual(farCursor.cursor, 9, 'cursor must clamp to the last kept card');
+
+          /* Pure: the input record is never mutated. */
+          assertEqual(day.flashcardWordIds.length, 30, 'input todayDay must not be mutated');
+          assertEqual(day.cursor, 2);
+        });
+
+        await test('DailyPlan: applySettingsToTodayPlan — 10 → 50 확장 (기존 10 유지 + 40 신규 · 중복 없음)', () => {
+          const TODAY = '2026-12-30';
+          const day = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: TODAY,
+            deck: dailyPlan.generateDailyDeck(index, [], new Map(), {
+              date: TODAY,
+              dayNumber: 1,
+              limit: 10,
+            }),
+            now: T0,
+          });
+          const originalIds = [...day.flashcardWordIds];
+          day.viewedWordIds = [originalIds[0], originalIds[1]];
+          day.cursor = 1;
+          day.reviewedWordIds = [originalIds[0]];
+
+          const updated = dailyPlan.applySettingsToTodayPlan(
+            day,
+            [day],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 50 },
+            T0 + 60_000
+          );
+
+          assertEqual(updated.flashcardWordIds.length, 50, '10 → 50 must yield exactly 50 words');
+          assertEqual(new Set(updated.flashcardWordIds).size, 50, 'zero duplicates after appending');
+          assert(
+            updated.flashcardWordIds.slice(0, 10).join(',') === originalIds.join(','),
+            'the original 10 words stay at positions 1..10 in their exact order'
+          );
+          for (const id of originalIds) {
+            assert(updated.flashcardWordIds.includes(id), `original word ${id} must survive`);
+          }
+          assertEqual(updated.viewedWordIds.join(','), day.viewedWordIds.join(','), 'viewed progress 100% preserved');
+          assertEqual(updated.cursor, 1, 'cursor 100% preserved');
+          assertEqual(updated.reviewedWordIds.join(','), originalIds[0], 'reviewed history preserved');
+          assertEqual(updated.targetCount, 50);
+          assertEqual(updated.completed, false);
+          assertEqual(updated.dayNumber, 1);
+          assertEqual(updated.date, TODAY);
+        });
+
+        await test('DailyPlan: applySettingsToTodayPlan — 모드 전환 shuffle → section ATA 56 (실제 데이터, 18 단어 · shortChapterDone)', async () => {
+          /* Runs against the real 10,293-word vocabulary index. */
+          const res = await fetch('../data/index.json');
+          assert(res.ok, `index.json fetch failed: HTTP ${res.status}`);
+          const realIndex = await res.json();
+          assert(Array.isArray(realIndex), 'index.json must be an array');
+          assertEqual(realIndex.length, 10_293, 'real dataset must hold 10,293 words');
+          const ata56Count = realIndex.filter((entry) => entry.a === 'ATA 56').length;
+          assertEqual(ata56Count, 18, 'ATA 56 must hold exactly 18 words');
+
+          const TODAY = '2026-12-30';
+          const day = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: TODAY,
+            deck: dailyPlan.generateDailyDeck(realIndex, [], new Map(), {
+              date: TODAY,
+              dayNumber: 1,
+              limit: 20,
+            }),
+            now: T0,
+          });
+          day.viewedWordIds = [day.flashcardWordIds[0]];
+          day.cursor = 0;
+
+          const updated = dailyPlan.applySettingsToTodayPlan(
+            day,
+            [day],
+            realIndex,
+            new Map(),
+            {
+              dailyNewLimit: 50,
+              flashcardPlanMode: 'section',
+              flashcardPlanSubject: 'ALL',
+              flashcardPlanAta: 'ATA 56',
+            },
+            T0 + 60_000
+          );
+
+          assertEqual(
+            updated.flashcardWordIds.length,
+            18,
+            'ATA 56 has only 18 words → today finishes cleanly with exactly 18'
+          );
+          const ata56Ids = new Set(realIndex.filter((entry) => entry.a === 'ATA 56').map((entry) => entry.i));
+          assert(
+            updated.flashcardWordIds.every((id) => ata56Ids.has(id)),
+            'every rebuilt word must come from ATA 56'
+          );
+          assertEqual(updated.shortChapterDone, true, 'short chapter flag must be set');
+          assertEqual(updated.mode, 'section');
+          assertEqual(updated.ataChapter, 'ATA 56');
+          assertEqual(updated.subject, 'ALL');
+          assertEqual(updated.cursor, 0, 'scope change resets the resume cursor');
+          assertEqual(updated.viewedWordIds.length, 0, 'scope change resets viewed progress');
+          assertEqual(updated.completed, false);
+          assertEqual(updated.targetCount, 50);
+          assertEqual(updated.dayNumber, 1, 'still Day 1 — never a new day');
+          assertEqual(updated.date, TODAY);
+        });
+
+        await test('DailyPlan: applySettingsToTodayPlan — 과거 일차(Day 1)는 절대 변경되지 않음', () => {
+          const TODAY = '2026-12-30';
+          const day1 = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: '2026-12-29',
+            deck: dailyPlan.generateDailyDeck(index, [], new Map(), {
+              date: '2026-12-29',
+              dayNumber: 1,
+              limit: 20,
+            }),
+            now: T0,
+          });
+          day1.viewedWordIds = [day1.flashcardWordIds[0]];
+          day1.cursor = 1;
+          day1.reviewedWordIds = [day1.flashcardWordIds[0]];
+          const day1Before = JSON.stringify(day1);
+
+          const day2 = dailyPlan.createStudyDayRecord({
+            dayNumber: 2,
+            date: TODAY,
+            deck: dailyPlan.generateDailyDeck(index, [day1], new Map(), {
+              date: TODAY,
+              dayNumber: 2,
+              limit: 30,
+            }),
+            now: T0 + 1000,
+          });
+          day2.viewedWordIds = [day2.flashcardWordIds[0], day2.flashcardWordIds[1]];
+          day2.cursor = 1;
+
+          const updated = dailyPlan.applySettingsToTodayPlan(
+            day2,
+            [day1, day2],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 10 },
+            T0 + 2000
+          );
+
+          assertEqual(JSON.stringify(day1), day1Before, 'Day 1 record must be byte-identical');
+          assertEqual(day1.flashcardWordIds.length, 20, 'Day 1 keeps its original 20 words');
+          assertEqual(day1.viewedWordIds.length, 1);
+          assertEqual(day1.cursor, 1);
+          assertEqual(updated.dayNumber, 2, 'only Day 2 is adjusted');
+          assertEqual(updated.flashcardWordIds.length, 10);
+          const overlap = updated.flashcardWordIds.filter((id) => day1.flashcardWordIds.includes(id));
+          assertEqual(overlap.length, 0, 'Day 2 must never absorb Day 1 words');
+        });
+
+        await test('DailyPlan: applySettingsToTodayPlan — 한도 동일(타임스탬프만) · dailyNewLimit 0 안전 처리', () => {
+          const TODAY = '2026-12-30';
+          const day = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: TODAY,
+            deck: dailyPlan.generateDailyDeck(index, [], new Map(), {
+              date: TODAY,
+              dayNumber: 1,
+              limit: 20,
+            }),
+            now: T0,
+          });
+          day.viewedWordIds = [day.flashcardWordIds[0]];
+          day.cursor = 0;
+
+          /* Same limit → deck untouched, only targetCount/updatedAt refreshed. */
+          const same = dailyPlan.applySettingsToTodayPlan(
+            day,
+            [day],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 20 },
+            T0 + 5000
+          );
+          assertEqual(same.flashcardWordIds.join(','), day.flashcardWordIds.join(','));
+          assertEqual(same.targetCount, 20);
+          assertEqual(same.updatedAt, new Date(T0 + 5000).toISOString());
+          assertEqual(same.viewedWordIds.join(','), day.viewedWordIds.join(','));
+
+          /* Explicit 0 → today's plan empties cleanly instead of crashing. */
+          const zero = dailyPlan.applySettingsToTodayPlan(
+            day,
+            [day],
+            index,
+            new Map(),
+            { ...SHUFFLE_ALL, dailyNewLimit: 0 },
+            T0 + 5000
+          );
+          assertEqual(zero.targetCount, 0);
+          assertEqual(zero.flashcardWordIds.length, 0);
+          assertEqual(zero.completed, true);
+          assertEqual(zero.cursor, 0);
+        });
       }
 
       async function storeSuite() {

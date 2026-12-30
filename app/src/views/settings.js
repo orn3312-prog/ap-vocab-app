@@ -8,6 +8,7 @@
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
+import * as dailyPlan from '../engine/dailyPlan.js';
 import { el, fmt, head, dataBanner, badge, SUBJECT_LABELS } from './shared.js';
 
 export async function renderSettings(root, ctx) {
@@ -247,7 +248,7 @@ export async function renderSettings(root, ctx) {
         el('div', { class: 'field' }, [
           el('label', { for: 'set-new-limit', text: '하루 새 단어 (플래시카드 · SRS 신규)' }),
           newLimit,
-          presetChips(newLimit, [20, 30, 50, 100]),
+          presetChips(newLimit, [10, 20, 30, 50, 100]),
         ]),
         el('div', { class: 'field' }, [
           el('label', { for: 'set-review-limit', text: '하루 복습 카드 (SRS 복습 한도)' }),
@@ -267,14 +268,47 @@ export async function renderSettings(root, ctx) {
             text: '저장',
             onclick: async () => {
               try {
-                await store.setSettings({
+                const nextSettings = {
                   dailyNewLimit: Math.max(0, parseInt(newLimit.value, 10) || 0),
                   dailyReviewLimit: Math.max(0, parseInt(reviewLimit.value, 10) || 0),
                   flashcardPlanMode: planModeSelect.value === 'section' ? 'section' : 'shuffle',
                   flashcardPlanSubject: subjectSelect.value || 'ALL',
                   flashcardPlanAta: ataSelect.value || 'ALL',
-                });
-                ctx.toast('일일 학습 플랜 설정을 저장했습니다.', 'success');
+                };
+                await store.setSettings(nextSettings);
+
+                /* Apply the change to TODAY's study day immediately so Home /
+                   Flashcards / SRS / the drawer summary reflect the new goal
+                   right away (even mid-day) — past days are never touched. */
+                let message = '일일 학습 플랜 설정을 저장했습니다.';
+                try {
+                  if (loader.isAvailable()) {
+                    const allDays = await store.getAllStudyDays();
+                    const todayDay = allDays.find((day) => day && day.date === store.todayKey());
+                    if (todayDay) {
+                      const updated = dailyPlan.applySettingsToTodayPlan(
+                        todayDay,
+                        allDays,
+                        loader.getIndexEntries(),
+                        await store.getAllSrs(),
+                        nextSettings
+                      );
+                      await store.saveStudyDay(updated);
+                      message =
+                        `일일 학습 플랜 저장 완료 · 오늘(Day ${updated.dayNumber}) ` +
+                        `목표가 ${updated.flashcardWordIds.length}단어로 바로 반영되었습니다.`;
+                    }
+                  }
+                } catch (planErr) {
+                  /* Settings are already saved — a plan-refresh failure must
+                     never block the save confirmation. */
+                  console.warn('[settings] 오늘 플랜 반영 실패:', planErr);
+                }
+
+                ctx.toast(message, 'success');
+                /* Sidebar badge + drawer "Day N · x/y" summary refresh now. */
+                if (typeof ctx.refreshBadge === 'function') ctx.refreshBadge();
+                if (typeof ctx.refreshDrawerSummary === 'function') ctx.refreshDrawerSummary();
               } catch (err) {
                 ctx.toast(`저장 실패: ${err.message}`, 'danger');
               }

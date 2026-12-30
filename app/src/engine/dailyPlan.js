@@ -364,3 +364,245 @@ export function resolveOrCreateTodayPlan(allDays, indexEntries, srsMap, settings
   const day = createStudyDayRecord({ dayNumber, date, deck, now: Date.now() });
   return { day, isNew: true, needsAutoRefresh: false };
 }
+
+/* --------------------------------------------------------------------------
+   Apply settings changes to today's plan immediately
+   -------------------------------------------------------------------------- */
+
+/**
+ * Pure "apply the new settings right now" helper: adjusts (or rebuilds)
+ * TODAY's study day so Home / Flashcards / SRS / the drawer summary reflect
+ * a just-saved settings change immediately — even after the learner already
+ * viewed cards today.
+ *
+ * · Same scope (mode / subject / ATA chapter unchanged), only the daily
+ *   limit changed:
+ *   – shrinking keeps already-viewed words first (in their existing deck
+ *     order) plus unviewed words up to the new limit; `viewedWordIds` is
+ *     intersected with the kept words and `cursor` is clamped safely.
+ *   – growing keeps the ENTIRE existing deck untouched (100% progress and
+ *     cursor preservation) and appends freshly generated words.
+ * · Scope changed (mode / subject / ATA chapter): today's deck is rebuilt
+ *   from scratch for the new configuration; today's cursor / viewed progress
+ *   reset (the words simply move to the new deck).
+ * · `dailyNewLimit === 0` empties today's plan cleanly
+ *   (`targetCount: 0`, `completed: true`).
+ *
+ * Past days (Day 1..N-1) are only read for overlap exclusion — this function
+ * never mutates them; it returns a brand-new record for `todayDay` alone.
+ *
+ * @param {object} todayDay the existing today study-day record
+ * @param {Array<object>} allDays every study-day record (past days included)
+ * @param {Array<object>} indexEntries compact `index.json` entries
+ * @param {Map<string,object>|object} srsMap wordId -> SRS record
+ * @param {object} settings app settings (dailyNewLimit, flashcardPlanMode,
+ *   flashcardPlanSubject, flashcardPlanAta)
+ * @param {number|string|Date} [now=Date.now()] timestamp for `updatedAt`
+ * @returns {object} the updated study-day record (persist via
+ *   `store.saveStudyDay`)
+ */
+export function applySettingsToTodayPlan(
+  todayDay,
+  allDays,
+  indexEntries,
+  srsMap,
+  settings = {},
+  now = Date.now()
+) {
+  const source = todayDay && typeof todayDay === 'object' ? todayDay : {};
+  const days = Array.isArray(allDays) ? allDays : [];
+
+  const mode =
+    settings.flashcardPlanMode === PLAN_MODES.SECTION
+      ? PLAN_MODES.SECTION
+      : PLAN_MODES.SHUFFLE;
+  const subject =
+    typeof settings.flashcardPlanSubject === 'string' && settings.flashcardPlanSubject
+      ? settings.flashcardPlanSubject
+      : 'ALL';
+  const ataChapter =
+    typeof settings.flashcardPlanAta === 'string' && settings.flashcardPlanAta
+      ? settings.flashcardPlanAta
+      : 'ALL';
+
+  /* An explicit 0 daily limit empties today's plan cleanly. */
+  const rawLimit = Number(settings.dailyNewLimit);
+  const zeroLimit = rawLimit === 0;
+  const limit = Math.max(1, Math.trunc(rawLimit) || 20);
+
+  const dayNumber = Math.max(1, Math.trunc(Number(source.dayNumber)) || 1);
+  const date = typeof source.date === 'string' ? source.date : '';
+  const createdAt =
+    typeof source.createdAt === 'string' && source.createdAt
+      ? source.createdAt
+      : new Date(toMs(now)).toISOString();
+  const reviewedWordIds = [
+    ...new Set(
+      (Array.isArray(source.reviewedWordIds) ? source.reviewedWordIds : [])
+        .filter((id) => id !== null && id !== undefined && id !== '')
+        .map(String)
+    ),
+  ];
+  const viewedIds = [
+    ...new Set(
+      (Array.isArray(source.viewedWordIds) ? source.viewedWordIds : [])
+        .filter((id) => id !== null && id !== undefined && id !== '')
+        .map(String)
+    ),
+  ];
+  const existingIds = (Array.isArray(source.flashcardWordIds) ? source.flashcardWordIds : []).map(
+    String
+  );
+  const existingCursor = Math.max(0, Math.trunc(Number(source.cursor)) || 0);
+
+  const timestamp = new Date(toMs(now)).toISOString();
+  const base = { dayNumber, date, reviewedWordIds, createdAt, updatedAt: timestamp };
+
+  if (zeroLimit) {
+    return {
+      ...base,
+      mode,
+      subject,
+      ataChapter,
+      targetCount: 0,
+      flashcardWordIds: [],
+      totalEligible: 0,
+      shortChapterDone: false,
+      exhausted: true,
+      cursor: 0,
+      viewedWordIds: [],
+      completed: true,
+    };
+  }
+
+  const existingMode =
+    source.mode === PLAN_MODES.SECTION ? PLAN_MODES.SECTION : PLAN_MODES.SHUFFLE;
+  const existingSubject =
+    typeof source.subject === 'string' && source.subject ? source.subject : 'ALL';
+  const existingAta =
+    typeof source.ataChapter === 'string' && source.ataChapter ? source.ataChapter : 'ALL';
+  const scopeChanged =
+    existingMode !== mode || existingSubject !== subject || existingAta !== ataChapter;
+
+  /* The short-chapter flag only applies to a narrowed section scope. */
+  const shortChapterScope =
+    mode === PLAN_MODES.SECTION && (ataChapter !== 'ALL' || subject !== 'ALL');
+
+  /* --- Case 2: scope changed → rebuild today's deck freshly ---------------- */
+  if (scopeChanged) {
+    const accessible = getAccessibleDays(days, date);
+    const deck = generateDailyDeck(indexEntries, accessible, srsMap, {
+      date,
+      dayNumber,
+      mode,
+      subject,
+      ataChapter,
+      limit,
+      excludeDayNumber: dayNumber,
+    });
+    const flashcardWordIds = deck.wordIds;
+    return {
+      ...base,
+      mode,
+      subject,
+      ataChapter,
+      targetCount: limit,
+      flashcardWordIds,
+      totalEligible: deck.totalEligible,
+      shortChapterDone: deck.shortChapterDone,
+      exhausted: deck.exhausted,
+      cursor: 0,
+      viewedWordIds: [],
+      completed: flashcardWordIds.length === 0,
+    };
+  }
+
+  /* --- Case 1: same scope — only the daily limit may have changed ---------- */
+
+  /* Unchanged deck: refresh the stamped target count only. */
+  if (limit === existingIds.length) {
+    return {
+      ...base,
+      mode,
+      subject,
+      ataChapter,
+      targetCount: limit,
+      flashcardWordIds: [...existingIds],
+      totalEligible: Math.max(0, Math.trunc(Number(source.totalEligible)) || 0),
+      shortChapterDone: Boolean(source.shortChapterDone),
+      exhausted: Boolean(source.exhausted),
+      cursor: existingCursor,
+      viewedWordIds: [...viewedIds],
+      completed: Boolean(source.completed),
+    };
+  }
+
+  /* Shrinking: viewed words keep their deck-order positions first, then
+     unviewed words fill the remaining slots up to the new limit. */
+  if (limit < existingIds.length) {
+    const viewedSet = new Set(viewedIds);
+    const keptViewed = existingIds.filter((id) => viewedSet.has(id)).slice(0, limit);
+    const keptUnviewed = existingIds
+      .filter((id) => !viewedSet.has(id))
+      .slice(0, limit - keptViewed.length);
+    const flashcardWordIds = [...keptViewed, ...keptUnviewed];
+    const keptSet = new Set(flashcardWordIds);
+    const nextViewed = viewedIds.filter((id) => keptSet.has(id));
+    return {
+      ...base,
+      mode,
+      subject,
+      ataChapter,
+      targetCount: limit,
+      flashcardWordIds,
+      totalEligible: Math.max(0, Math.trunc(Number(source.totalEligible)) || 0),
+      shortChapterDone:
+        shortChapterScope && flashcardWordIds.length > 0 && flashcardWordIds.length < limit,
+      exhausted: Boolean(source.exhausted),
+      cursor:
+        flashcardWordIds.length > 0
+          ? Math.min(existingCursor, flashcardWordIds.length - 1)
+          : 0,
+      viewedWordIds: nextViewed,
+      completed:
+        flashcardWordIds.length > 0 ? nextViewed.length >= flashcardWordIds.length : true,
+    };
+  }
+
+  /* Growing: keep the ENTIRE existing deck (viewed words + cursor survive
+     100%) and append freshly generated words until the new limit. */
+  const needed = limit - existingIds.length;
+  const existingSet = new Set(existingIds);
+  const candidates = generateDailyDeck(indexEntries, days, srsMap, {
+    date,
+    dayNumber,
+    mode,
+    subject,
+    ataChapter,
+    /* Over-generate: today's own words are excluded from the assigned-id
+       set (excludeDayNumber), so some may leak back into the candidate
+       list — the extra room keeps `needed` distinct additions available. */
+    limit: needed + existingIds.length,
+    excludeDayNumber: dayNumber,
+  });
+  const additions = candidates.wordIds
+    .filter((id) => !existingSet.has(id))
+    .slice(0, needed);
+  const flashcardWordIds = [...existingIds, ...additions];
+  return {
+    ...base,
+    mode,
+    subject,
+    ataChapter,
+    targetCount: limit,
+    flashcardWordIds,
+    totalEligible: candidates.totalEligible,
+    shortChapterDone:
+      shortChapterScope && flashcardWordIds.length > 0 && flashcardWordIds.length < limit,
+    exhausted: candidates.exhausted,
+    cursor: Math.min(existingCursor, Math.max(0, flashcardWordIds.length - 1)),
+    viewedWordIds: [...viewedIds],
+    completed:
+      flashcardWordIds.length > 0 && viewedIds.length >= flashcardWordIds.length,
+  };
+}
