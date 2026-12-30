@@ -5,6 +5,15 @@
    hero card, two secondary quick actions (SRS / Quiz), a compact 1-line
    study pulse strip and a single link to the dedicated ATA Chapters section.
    The 47-ATA chapter grid and subject progress bars now live in #/chapters.
+
+   Today's 3-step completion visuals (v1.14.0): a compact status strip
+   (🃏 플래시카드 · ⏰ SRS 복습 · ❓ 퀴즈) marks each core daily section
+   완료 ✓ (sky-blue + tint) / in-progress (amber) / 미완료 (neutral); the
+   hero, the quick cards and a 🎉 eyebrow badge join in once all 3 are done.
+   The SRS completed check validates the saved session against the FULL
+   studied pool (`allStudiedIds`), so it survives `totalStudied >
+   activeCount`; the quiz completed flag is read from STORE.META
+   `todayQuizStatus` (persisted by the quiz summary — no schema bump).
    ========================================================================== */
 
 import * as store from '../db/store.js';
@@ -107,6 +116,86 @@ export async function renderDashboard(root, ctx) {
     todayPlanTotal > 0 ? Math.round((todayPlanViewed / todayPlanTotal) * 100) : 0;
   const todayPlanDone = todayPlanTotal > 0 && todayPlanViewed >= todayPlanTotal;
 
+  /* --- Today's 3-step completion state (플래시카드 · SRS 복습 · 퀴즈) ---------- */
+
+  /* Today's persisted SRS session (STORE.META `srsSessions['ALL|ALL']`). */
+  let srsSavedSession = null;
+  try {
+    const sessionsRaw = await store.getSetting('srsSessions', null);
+    const sessions =
+      sessionsRaw && typeof sessionsRaw === 'object' && !Array.isArray(sessionsRaw)
+        ? sessionsRaw
+        : {};
+    const candidate = sessions['ALL|ALL'];
+    if (candidate && candidate.date === todayDate && Array.isArray(candidate.wordIds)) {
+      srsSavedSession = candidate;
+    }
+  } catch (_) {
+    srsSavedSession = null;
+  }
+
+  /* The SRS pool Home promises — the same STRICT studied pool the SRS view
+     opens, replaying a saved Day 2+ count-picker choice so the subtitle and
+     the completion check always describe what SRS will actually show. */
+  const srsPool = dailyPlan.buildDailySrsReviewPool(
+    accessiblePlanDays,
+    loader.getIndexEntries(),
+    srsMap,
+    {
+      todayDayNumber: todayPlan.dayNumber,
+      dailyNewLimit: planSettings.dailyNewLimit ?? 20,
+      dailyReviewLimit: planSettings.dailyReviewLimit ?? 200,
+      selectedCount:
+        srsSavedSession && Number(srsSavedSession.selectedCount) > 0
+          ? Number(srsSavedSession.selectedCount)
+          : null,
+      subject: 'ALL',
+      ataChapter: 'ALL',
+    }
+  );
+
+  /* Today's completed SRS session — robust to `totalStudied > activeCount`:
+     the saved word set only has to fit the FULL studied pool
+     (`allStudiedIds`, pre-slice), never the freshly sorted top-N slice, so
+     rating a card mid-session ("쉬움" → dueDate +4d) can no longer hide the
+     completed state from Home. */
+  let srsSessionDone = 0;
+  let srsSessionProgress = null;
+  if (srsSavedSession) {
+    const uniqueIds = [...new Set(srsSavedSession.wordIds.map(String))];
+    const allStudiedSet = new Set((srsPool.allStudiedIds || []).map(String));
+    const fitsPool =
+      uniqueIds.length === srsPool.activeCount &&
+      uniqueIds.every((id) => allStudiedSet.has(id));
+    if (fitsPool && srsSavedSession.completed === true) {
+      srsSessionDone = srsPool.activeCount;
+    } else if (fitsPool) {
+      const savedCursor = Math.max(0, Math.trunc(Number(srsSavedSession.cursor)) || 0);
+      if (savedCursor > 0 && savedCursor <= uniqueIds.length) {
+        srsSessionProgress = { cursor: savedCursor, total: uniqueIds.length };
+      }
+    }
+  }
+
+  /* Today's completed quiz session (persisted by the quiz summary screen
+     under STORE.META `todayQuizStatus` — no schema bump needed). */
+  let todayQuizStatus = null;
+  try {
+    const rawQuiz = await store.getSetting('todayQuizStatus', null);
+    if (
+      rawQuiz &&
+      typeof rawQuiz === 'object' &&
+      rawQuiz.date === todayDate &&
+      rawQuiz.completed === true
+    ) {
+      todayQuizStatus = rawQuiz;
+    }
+  } catch (_) {
+    todayQuizStatus = null;
+  }
+  const quizDone = Boolean(todayQuizStatus);
+  const allThreeDone = todayPlanDone && srsSessionDone > 0 && quizDone;
+
   /* --- 1. Hero card ---------------------------------------------------------- */
   const eyebrowBits = [`Day ${todayPlan.dayNumber} · ${planModeEyebrow(todayPlan)}`];
   const heroTitle = todayPlanDone
@@ -120,6 +209,8 @@ export async function renderDashboard(root, ctx) {
       el('span', { class: 'home-hero__pill', text: eyebrowBits[0] }),
       todayPlan.shortChapterDone ? badge('짧은 챕터', 'badge--success') : null,
       todayPlanDone ? badge('완료', 'badge--success') : null,
+      /* v1.14.0 — celebratory badge once all 3 daily steps are done. */
+      allThreeDone ? badge('🎉 오늘 3단계 모두 완료!', 'badge--success') : null,
     ]),
     el('h1', { class: 'home-hero__title', text: heroTitle }),
   ]);
@@ -191,7 +282,55 @@ export async function renderDashboard(root, ctx) {
   }
   heroBody.appendChild(heroActions);
 
-  root.appendChild(el('div', { class: 'card home-hero' }, [heroBody]));
+  /* v1.14.0 — crisp completion state: sky-blue border + soft tint when
+     today's flashcards are done (`.home-hero.is-done`). */
+  root.appendChild(
+    el('div', { class: `card home-hero${todayPlanDone ? ' is-done' : ''}` }, [heroBody])
+  );
+
+  /* --- Today's 3-step status strip (플래시카드 · SRS 복습 · 퀴즈) --------------
+     One compact row of clickable chips: 완료 ✓ (sky-blue, tinted) /
+     in-progress (amber, 3/10) / 미완료 (neutral). A 0.5-second glance tells
+     exactly which of the 3 core daily sections are done today. */
+  function statusChip(icon, label, route, stateText, stateClass) {
+    return el(
+      'button',
+      {
+        class: `home-status-chip${stateClass ? ` ${stateClass}` : ''}`,
+        type: 'button',
+        title: `${label} — ${stateText}`,
+        onclick: () => go(ctx, route),
+      },
+      [
+        el('span', { class: 'home-status-chip__label', text: `${icon} ${label}` }),
+        el('span', { class: 'home-status-chip__state', text: stateText }),
+      ]
+    );
+  }
+
+  const fcState = todayPlanDone
+    ? { text: '완료 ✓', cls: 'is-done' }
+    : todayPlanViewed > 0
+      ? { text: `${fmt(todayPlanViewed)}/${fmt(todayPlanTotal)}`, cls: 'is-progress' }
+      : { text: todayPlanTotal > 0 ? '미완료' : '시작 전', cls: '' };
+  const srsState =
+    srsSessionDone > 0
+      ? { text: '완료 ✓', cls: 'is-done' }
+      : srsSessionProgress
+        ? {
+            text: `${fmt(srsSessionProgress.cursor)}/${fmt(srsSessionProgress.total)}`,
+            cls: 'is-progress',
+          }
+        : { text: srsPool.totalStudied > 0 ? '미완료' : '시작 전', cls: '' };
+  const quizState = quizDone ? { text: '완료 ✓', cls: 'is-done' } : { text: '미완료', cls: '' };
+
+  root.appendChild(
+    el('div', { class: 'home-status-strip', 'aria-label': '오늘의 학습 단계 현황' }, [
+      statusChip('🃏', '플래시카드', 'flashcards', fcState.text, fcState.cls),
+      statusChip('⏰', 'SRS 복습', 'srs', srsState.text, srsState.cls),
+      statusChip('❓', '퀴즈', 'quiz', quizState.text, quizState.cls),
+    ])
+  );
 
   /* --- Recent past-day pills (compact row) ------------------------------------ */
   const pastDays = accessiblePlanDays.filter(
@@ -232,50 +371,12 @@ export async function renderDashboard(root, ctx) {
   root.appendChild(recentPills);
 
   /* --- 2. Secondary quick actions (SRS / Quiz) --------------------------------- */
-  /* SRS subtitle — the same STRICT studied pool the SRS view will open, so
-     Home never promises cards that SRS refuses to show. */
-  const srsPool = dailyPlan.buildDailySrsReviewPool(
-    accessiblePlanDays,
-    loader.getIndexEntries(),
-    srsMap,
-    {
-      todayDayNumber: todayPlan.dayNumber,
-      dailyNewLimit: planSettings.dailyNewLimit ?? 20,
-      dailyReviewLimit: planSettings.dailyReviewLimit ?? 200,
-      subject: 'ALL',
-      ataChapter: 'ALL',
-    }
-  );
-  /* Today's persisted SRS session (STORE.META `srsSessions['ALL|ALL']`) —
-     when it is completed AND still matches today's pool size, Home says
-     완료 cleanly instead of promising fresh cards. */
-  let srsSessionDone = 0;
-  try {
-    const sessionsRaw = await store.getSetting('srsSessions', null);
-    const sessions =
-      sessionsRaw && typeof sessionsRaw === 'object' && !Array.isArray(sessionsRaw)
-        ? sessionsRaw
-        : {};
-    const savedSession = sessions['ALL|ALL'];
-    if (
-      savedSession &&
-      savedSession.date === todayDate &&
-      savedSession.completed === true &&
-      Array.isArray(savedSession.wordIds)
-    ) {
-      const uniqueCount = new Set(savedSession.wordIds.map(String)).size;
-      if (uniqueCount > 0 && uniqueCount === srsPool.activeCount) {
-        srsSessionDone = srsPool.activeCount;
-      }
-    }
-  } catch (_) {
-    /* best-effort — the pool-based subtitle is the fallback */
-  }
-
+  /* srsPool / srsSessionDone / todayQuizStatus were computed above (before
+     the hero) so the status strip and the hero can use them too. */
   let srsMeta = '플래시카드 학습 후 복습';
   let srsHot = false;
   if (srsSessionDone > 0) {
-    srsMeta = `오늘 복습 완료 (${fmt(srsSessionDone)}/${fmt(srsSessionDone)})`;
+    srsMeta = `완료 ✓ · ${fmt(srsSessionDone)}/${fmt(srsSessionDone)}`;
   } else if (srsPool.totalStudied > 0) {
     if (srsPool.dueTotal > 0) {
       srsMeta = `복습 대기 ${fmt(srsPool.dueTotal)}개 · 최대 ${fmt(srsPool.activeCount)}개`;
@@ -285,29 +386,41 @@ export async function renderDashboard(root, ctx) {
     }
   }
 
+  let quizMeta = summary.wrong > 0 ? `오답 ${fmt(summary.wrong)}개` : '4지선다 테스트';
+  let quizHot = summary.wrong > 0;
+  if (quizDone) {
+    const qTotal = Math.max(0, Math.trunc(Number(todayQuizStatus.total)) || 0);
+    const qCorrect = Math.max(0, Math.trunc(Number(todayQuizStatus.correct)) || 0);
+    const qAcc = Math.max(0, Math.round(Number(todayQuizStatus.accuracy) || 0));
+    quizMeta = `완료 ✓ · ${fmt(qCorrect)}/${fmt(qTotal)} (${qAcc}%)`;
+    quizHot = false;
+  }
+
   const quickRow = el('div', { class: 'home-quick' }, [
     el('button', {
-      class: 'home-quick-card',
+      class: `home-quick-card${srsSessionDone > 0 ? ' is-done' : ''}`,
       type: 'button',
       onclick: () => go(ctx, 'srs'),
     }, [
       el('span', { class: 'home-quick-card__icon', text: '⏰', 'aria-hidden': 'true' }),
       el('span', { class: 'home-quick-card__title', text: 'SRS 복습' }),
       el('span', {
-        class: `home-quick-card__meta${srsHot ? ' is-hot' : ''}`,
+        class: `home-quick-card__meta${
+          srsSessionDone > 0 ? ' is-done' : srsHot ? ' is-hot' : ''
+        }`,
         text: srsMeta,
       }),
     ]),
     el('button', {
-      class: 'home-quick-card',
+      class: `home-quick-card${quizDone ? ' is-done' : ''}`,
       type: 'button',
       onclick: () => go(ctx, 'quiz'),
     }, [
       el('span', { class: 'home-quick-card__icon', text: '❓', 'aria-hidden': 'true' }),
       el('span', { class: 'home-quick-card__title', text: '퀴즈 풀기' }),
       el('span', {
-        class: `home-quick-card__meta${summary.wrong > 0 ? ' is-hot' : ''}`,
-        text: summary.wrong > 0 ? `오답 ${fmt(summary.wrong)}개` : '4지선다 테스트',
+        class: `home-quick-card__meta${quizDone ? ' is-done' : quizHot ? ' is-hot' : ''}`,
+        text: quizMeta,
       }),
     ]),
   ]);

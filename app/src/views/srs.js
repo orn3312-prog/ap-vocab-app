@@ -20,8 +20,12 @@
    schema bump). Re-entering resumes mid-session at the exact card, or —
    when the session was completed — re-opens in Completed Browse Mode at
    the final card with ←/→ backward-forward walking and a shuffle-reset.
-   Any pool change (Settings limits, newly studied words, count-picker
-   choice) invalidates the saved session and rebuilds cleanly.
+   Resume validation (v1.14.0): a saved session survives whenever its
+   unique word count still equals the pool's `activeCount` AND every word
+   is inside the FULL studied pool (`allStudiedIds`, pre-slice) — rating
+   card #1 ("쉬움" → dueDate +4d) can never reset an in-progress session
+   even when `totalStudied > activeCount`. Filter changes, Settings limit
+   changes and resetAll() still invalidate the session cleanly.
    ========================================================================== */
 
 import * as store from '../db/store.js';
@@ -375,13 +379,17 @@ export async function renderSrs(root, ctx) {
     try {
       const key = sessionKey();
       const sessions = { ...savedSessions };
+      /* v1.14.0: a session that ran off the end of its queue is ALWAYS
+         persisted as completed — even if `sessionCompleted` was missed by
+         some future code path (cursor >= queue.length with cards present). */
+      const ranOffEnd = queue.length > 0 && cursor >= queue.length;
       sessions[key] = {
         date: todayDate,
         wordIds: queue.map((item) => String(item.entry.i)),
         cursor: completedBrowse
           ? Math.max(0, queue.length - 1)
           : Math.min(Math.max(0, cursor), queue.length),
-        completed: sessionCompleted === true,
+        completed: sessionCompleted === true || ranOffEnd,
         ratings: { ...ratings },
         selectedCount:
           selectedCount != null && Number(selectedCount) > 0
@@ -400,17 +408,6 @@ export async function renderSrs(root, ctx) {
     } catch (_) {
       /* storage may be unavailable — the session still works in-memory */
     }
-  }
-
-  /** True when both lists hold exactly the same unique word ids. */
-  function sameIdSet(listA, listB) {
-    const setA = new Set(listA.map(String));
-    const setB = new Set(listB.map(String));
-    if (setA.size !== setB.size) return false;
-    for (const id of setA) {
-      if (!setB.has(id)) return false;
-    }
-    return true;
   }
 
   /** Recomputes a resumed queue item's bucket from its fresh SRS record. */
@@ -488,12 +485,27 @@ export async function renderSrs(root, ctx) {
       poolOptions
     );
 
-    /* --- Resume a matching saved session (exact order + cursor) ------------ */
+    /* --- Resume a matching saved session (exact order + cursor) ------------
+       v1.14.0 resume rule: the saved session stays valid when its UNIQUE
+       word count still equals the pool's `activeCount` AND every saved word
+       is inside the FULL studied pool (`allStudiedIds`, pre-slice). The old
+       `sameIdSet(pool.items, saved.wordIds)` check compared against the
+       freshly sorted top-N slice — when `totalStudied > activeCount` (e.g.
+       16 studied vs a 10-card Day 1 cap), rating card #1 "쉬움" pushed its
+       dueDate +4d out of the top 10 and the session was wiped back to
+       `1 / 10`. With the pre-slice check the session resumes exactly where
+       it left off, while filter changes / Settings limits / resetAll()
+       (activeCount mismatch or ids outside the studied pool) still rebuild
+       cleanly. */
     let restored = false;
     if (savedUsable) {
       const savedIds = saved.wordIds.map(String);
-      const poolIds = pool.items.map((item) => String(item.entry.i));
-      if (sameIdSet(poolIds, savedIds)) {
+      const uniqueSavedIds = [...new Set(savedIds)];
+      const allStudiedSet = new Set((pool.allStudiedIds || []).map(String));
+      const poolStillMatches =
+        uniqueSavedIds.length === pool.activeCount &&
+        uniqueSavedIds.every((id) => allStudiedSet.has(id));
+      if (poolStillMatches) {
         const resumed = [];
         for (const id of savedIds) {
           const entry = planEntryMap.get(id);
@@ -998,6 +1010,12 @@ export async function renderSrs(root, ctx) {
               ctx.router.navigate('quiz');
             },
           }),
+          el('button', {
+            class: 'btn btn--home',
+            type: 'button',
+            text: '🏠 홈으로',
+            onclick: () => ctx.router.navigate('dashboard'),
+          }),
         ]),
         /* Today's finished session — step back through the last word right
            away, or reshuffle the whole queue for a fresh run. */
@@ -1040,12 +1058,21 @@ export async function renderSrs(root, ctx) {
           text: '뒤로가기로 방금 복습한 단어를 다시 확인하거나, 순서를 섞어 새로 복습할 수 있습니다.',
         }),
       ]),
-      el('button', {
-        class: 'btn btn--primary',
-        type: 'button',
-        text: '🔀 순서 섞어 다시 복습 (리셋)',
-        onclick: () => shuffleReset(),
-      }),
+      /* v1.14.0: quick exit back to Home next to the shuffle reset. */
+      el('div', { class: 'u-row srs-complete-banner__actions' }, [
+        el('button', {
+          class: 'btn btn--sm btn--home',
+          type: 'button',
+          text: '🏠 홈으로',
+          onclick: () => ctx.router.navigate('dashboard'),
+        }),
+        el('button', {
+          class: 'btn btn--primary',
+          type: 'button',
+          text: '🔀 순서 섞어 다시 복습 (리셋)',
+          onclick: () => shuffleReset(),
+        }),
+      ]),
     ]);
   }
 

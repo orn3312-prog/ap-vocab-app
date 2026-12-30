@@ -6,6 +6,24 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
+   General button variants
+   -------------------------------------------------------------------------- */
+
+/* Crisp sky-blue "go home" action (SRS completion / quiz summary / browse
+   banner) — accent outline + soft tint, fills with accent on hover. */
+.btn--home {
+  --btn-bg: var(--accent-soft);
+  --btn-fg: var(--accent-hover);
+  --btn-bd: var(--accent);
+  font-weight: var(--weight-bold);
+}
+.btn--home:hover:not(:disabled) {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--accent-contrast);
+  --btn-bd: var(--accent-hover);
+}
+
+/* --------------------------------------------------------------------------
    Filter bar
    -------------------------------------------------------------------------- */
 .filter-bar {
@@ -475,6 +493,11 @@
 }
 .srs-complete-banner .btn {
   flex-shrink: 0;
+}
+/* v1.14.0 — 🏠 홈으로 + 🔀 shuffle-reset share one wrapping row. */
+.srs-complete-banner__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .srs-card__status {
   display: flex;
@@ -1274,6 +1297,14 @@ button.day-chip:hover {
   background: linear-gradient(165deg, var(--accent-soft), transparent 55%),
     var(--bg-elevated);
 }
+/* v1.14.0 — crisp completion state once today's flashcards are done:
+   stronger sky tint + a crisp 1px accent ring (no layout shift). */
+.home-hero.is-done {
+  border-color: var(--accent);
+  background: linear-gradient(165deg, var(--accent-soft), transparent 62%),
+    var(--bg-elevated);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--accent);
+}
 .home-hero__body {
   display: flex;
   flex-direction: column;
@@ -1415,6 +1446,81 @@ button.home-day-pill:hover {
 .home-quick-card__meta.is-hot {
   color: var(--amber);
   font-weight: var(--weight-bold);
+}
+
+/* v1.14.0 — crisp completion states: sky-blue border + soft tint + 완료 ✓. */
+.home-quick-card.is-done {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), transparent 65%),
+    var(--bg-elevated);
+}
+.home-quick-card.is-done:hover {
+  border-color: var(--accent-hover);
+}
+.home-quick-card__meta.is-done {
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+/* Today's 3-step status strip (플래시카드 · SRS 복습 · 퀴즈) — one compact
+   row of clickable chips. Done: sky-blue border + soft tint + 완료 ✓.
+   In progress: subtle amber tint + N/M. Not started: clean neutral. */
+.home-status-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.home-status-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.home-status-chip:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+.home-status-chip__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.home-status-chip__state {
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.home-status-chip.is-done {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), transparent 70%),
+    var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+.home-status-chip.is-done .home-status-chip__state {
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+}
+.home-status-chip.is-progress {
+  border-color: var(--amber);
+  background: linear-gradient(160deg, var(--amber-soft), transparent 70%),
+    var(--bg-elevated);
+}
+.home-status-chip.is-progress .home-status-chip__state {
+  color: var(--amber);
+  font-weight: var(--weight-semibold);
 }
 
 /* Compact 1-line study pulse strip. */
@@ -1626,6 +1732,9 @@ button.home-day-pill:hover {
   }
   .home-quick-card {
     padding: var(--space-3);
+  }
+  .home-status-chip {
+    padding: 0.5rem 0.55rem;
   }
   .ata-chapter-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

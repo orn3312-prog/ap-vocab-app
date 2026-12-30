@@ -408,9 +408,9 @@ export function resolveOrCreateTodayPlan(allDays, indexEntries, srsMap, settings
  * @param {string} [options.ataChapter='ALL']
  * @param {number|string|Date} [options.now=Date.now()]
  * @returns {{items: Array<{entry:object, card:object|null, bucket:string}>,
- *   totalStudied: number, dueTotal: number, unratedTotal: number,
- *   practiceTotal: number, maxAllowed: number, activeCount: number,
- *   countOptions: number[], isDayOne: boolean}}
+ *   allStudiedIds: string[], totalStudied: number, dueTotal: number,
+ *   unratedTotal: number, practiceTotal: number, maxAllowed: number,
+ *   activeCount: number, countOptions: number[], isDayOne: boolean}}
  */
 export function buildDailySrsReviewPool(accessibleDays, indexEntries, srsMap, options = {}) {
   const days = (Array.isArray(accessibleDays) ? accessibleDays : [])
@@ -488,6 +488,13 @@ export function buildDailySrsReviewPool(accessibleDays, indexEntries, srsMap, op
     studiedEntries.push(entry);
   }
 
+  /* Every studied word id in the CURRENT scope — BEFORE the activeCount
+     slice. SRS session resume validation checks a saved session against
+     this full set (not the freshly sorted top-N slice), so rating a card
+     ("쉬움" → dueDate +4d) can never wipe an in-progress session even
+     when totalStudied > activeCount. */
+  const allStudiedIds = studiedEntries.map((entry) => String(entry.i));
+
   /* --- Step B — caps & dynamic count options ------------------------------- */
 
   const totalStudied = studiedEntries.length;
@@ -562,6 +569,7 @@ export function buildDailySrsReviewPool(accessibleDays, indexEntries, srsMap, op
 
   return {
     items,
+    allStudiedIds,
     totalStudied,
     dueTotal: tierDue.length,
     unratedTotal: tierUnrated.length,

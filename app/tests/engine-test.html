@@ -1835,6 +1835,89 @@
           );
           assertEqual(new Set(pool.items.map((it) => it.entry.i)).size, 10);
         });
+
+        await test('SrsPool: allStudiedIds — 학습 16단어/활성 10장 → 16개 전부 반환 (세션 중간 재개 검증)', () => {
+          /* 정확한 사용자 재현 시드: Day 1, 플래시카드 10장 열람 + 추가
+             SRS 평가 단어 6개(과목 플래시카드에서 평가) → totalStudied = 16,
+             activeCount = 10 (Day 1 캡 = dailyNewLimit 10). */
+          const day1 = makeDay(1, TODAY, 10, 10);
+          const deckSet = new Set(day1.flashcardWordIds);
+          const extraIds = index
+            .filter((e) => !deckSet.has(e.i))
+            .slice(0, 6)
+            .map((e) => e.i);
+          assertEqual(extraIds.length, 6, 'fixture needs 6 extra studied words outside the deck');
+
+          const srsMap = new Map();
+          /* 추가 6 단어는 어제 평가 → 미래 만료일(+1d..+6d)practice 카드. */
+          extraIds.forEach((id, k) => {
+            srsMap.set(id, {
+              wordId: id, easeFactor: 2.5, interval: k + 1, repetitions: 1,
+              dueDate: new Date(T0 + (k + 1) * 86_400_000).toISOString(),
+              lastReviewedAt: new Date(T0 - 86_400_000).toISOString(),
+              lapses: 0, state: 'review',
+            });
+          });
+
+          const opts = { todayDayNumber: 1, dailyNewLimit: 10, dailyReviewLimit: 10, now: T0 };
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], index, srsMap, opts);
+
+          assertEqual(pool.totalStudied, 16);
+          assertEqual(pool.maxAllowed, 10);
+          assertEqual(pool.activeCount, 10);
+          assertEqual(pool.items.length, 10);
+
+          /* allStudiedIds는 슬라이스 이전의 전체 학습 단어 ID 16개를 담아야 한다. */
+          assert(Array.isArray(pool.allStudiedIds), 'allStudiedIds must be an array');
+          assertEqual(pool.allStudiedIds.length, 16);
+          const allSet = new Set(pool.allStudiedIds);
+          assertEqual(allSet.size, 16, 'allStudiedIds must hold unique ids');
+          const studiedSet = new Set([...day1.viewedWordIds, ...extraIds]);
+          for (const id of studiedSet) {
+            assert(allSet.has(id), `allStudiedIds must contain studied id ${id}`);
+          }
+
+          /* 초기 top-10 슬라이스는 unrated 열람 10단어 (미래 만료 practice는
+             그 뒤에 정렬된다). */
+          assert(
+            pool.items.every((it) => day1.viewedWordIds.includes(it.entry.i)),
+            'the initial top-10 slice must be the 10 viewed (unrated) words'
+          );
+          const savedIds = pool.items.map((it) => String(it.entry.i));
+
+          /* --- 버그 재현: 카드 #1을 "쉬움"으로 평가 → dueDate +4일.
+             W1은 새로 정렬된 top-10 슬라이스에서 빠지고 practice 카드가
+             그 자리를 대체한다. 저장된 세션은 여전히 재개 가능해야 한다. --- */
+          const w1 = savedIds[0];
+          srsMap.set(w1, {
+            wordId: w1, easeFactor: 2.65, interval: 4, repetitions: 1,
+            dueDate: new Date(T0 + 4 * 86_400_000).toISOString(),
+            lastReviewedAt: new Date(T0).toISOString(),
+            lapses: 0, state: 'review',
+          });
+          const pool2 = dailyPlan.buildDailySrsReviewPool([day1], index, srsMap, opts);
+
+          /* 새로 정렬된 슬라이스는 저장된 세션과 달라진다 — 바로 옛
+             sameIdSet(pool.items, savedIds) 검사가 이를 오검증해 세션을
+             지웠던 조건이다. */
+          const pool2Ids = new Set(pool2.items.map((it) => String(it.entry.i)));
+          assert(
+            !pool2Ids.has(w1),
+            'the rated card (due +4d) must drop out of the fresh top-10 slice'
+          );
+          assertEqual(pool2.activeCount, 10);
+          assertEqual(pool2.allStudiedIds.length, 16);
+
+          /* v1.14.0 재개 규칙: 저장된 고유 개수 === activeCount AND 모든
+             저장 ID가 allStudiedIds(슬라이스 이전) 안에 있음 → 세션 재개. */
+          const allStudiedSet2 = new Set(pool2.allStudiedIds.map(String));
+          const uniqueSaved = [...new Set(savedIds)];
+          assertEqual(uniqueSaved.length, pool2.activeCount);
+          assert(
+            uniqueSaved.every((id) => allStudiedSet2.has(id)),
+            'a mid-session resume must stay valid when totalStudied > activeCount'
+          );
+        });
       }
 
       async function storeSuite() {
