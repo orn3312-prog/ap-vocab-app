@@ -320,6 +320,13 @@ body.drawer-open {
 .sidebar__shortcut-dot--powerplant {
   background: var(--amber, #f59e0b);
 }
+/* Active state while `#/chapters?subject=X` renders that subject's hub —
+   mirrors .nav-item.is-active so the drawer highlight reads consistently. */
+.sidebar__shortcut.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 
 @media (min-width: 768px) {
   .app {

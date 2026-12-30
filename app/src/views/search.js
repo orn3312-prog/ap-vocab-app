@@ -183,18 +183,34 @@ export async function renderSearch(root, ctx) {
     const nameEn = chapter ? chapter.nameEn || '' : '';
     const title = nameKo ? `${nameKo}${nameEn ? ` (${nameEn})` : ''}` : nameEn;
     const count = lastResult ? lastResult.total : null;
+    /* When the search was entered from a Subject Hub (`?subject=X&ata=Y`) the
+       banner keeps the subject visible (`일반 · ATA 00`) and every quick-study
+       button carries BOTH filters over. */
+    const subjectLabel =
+      activeSubject && activeSubject !== 'ALL'
+        ? SUBJECT_LABELS[activeSubject] || activeSubject
+        : '';
 
     const studyBtn = (emoji, label, routeId) =>
       el('button', {
         class: 'btn btn--sm chapter-banner__btn',
         type: 'button',
         text: `${emoji} ${label}`,
-        onclick: () => ctx.router.navigate(routeId, { preset: { ataChapter: code } }),
+        onclick: () =>
+          ctx.router.navigate(routeId, {
+            preset:
+              subjectLabel !== ''
+                ? { subject: activeSubject, ataChapter: code }
+                : { ataChapter: code },
+          }),
       });
 
     chapterBanner.replaceChildren(
       el('div', { class: 'chapter-banner__info' }, [
-        el('strong', { class: 'chapter-banner__title u-mono', text: code }),
+        el('strong', {
+          class: 'chapter-banner__title u-mono',
+          text: subjectLabel !== '' ? `${subjectLabel} · ${code}` : code,
+        }),
         title ? el('span', { class: 'chapter-banner__name', text: ` · ${title}` }) : null,
         count !== null ? badge(`${fmt(count)}단어`, 'badge--accent') : null,
       ]),

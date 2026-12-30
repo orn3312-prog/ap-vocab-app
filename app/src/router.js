@@ -6,7 +6,7 @@
      #/flashcards 플래시카드
      #/srs        SRS 복습
      #/quiz       퀴즈
-     #/chapters   ATA 챕터 (과목별 진행률 + 47개 챕터)
+     #/chapters   ATA 챕터 (47개) — ?subject=... 이면 전용 과목 허브
      #/search     검색·사전
      #/settings   설정·백업
 
@@ -98,6 +98,21 @@ export const ROUTES = Object.freeze([
 ]);
 
 export const DEFAULT_ROUTE = 'dashboard';
+
+/* Drawer "과목 바로가기" shortcuts — kept in sync with index.html. On
+   `#/chapters?subject=X` the matching shortcut takes over the active
+   highlight from the ATA 챕터 nav item, so the four sections read as
+   visually distinct. */
+const SUBJECT_SHORTCUTS = Object.freeze(['General', 'Airframe', 'Powerplant']);
+
+/** Subject id carried by the current hash query (null when absent/invalid). */
+function subjectFromHash() {
+  const hash = window.location.hash || '';
+  const qIndex = hash.indexOf('?');
+  if (qIndex < 0) return null;
+  const subject = new URLSearchParams(hash.slice(qIndex + 1)).get('subject');
+  return SUBJECT_SHORTCUTS.includes(subject) ? subject : null;
+}
 
 export function getRoute(idOrHash) {
   /* Route lookup uses only the path segment — any `?...` query is ignored
@@ -257,11 +272,22 @@ export function createRouter(options = {}) {
   }
 
   function setActive(id) {
+    /* On `#/chapters?subject=X` the matching drawer shortcut takes over the
+       active highlight from the ATA 챕터 nav item — the user sees four
+       completely distinct sections instead of one shared page. */
+    const subjectShortcut = id === 'chapters' ? subjectFromHash() : null;
     document.querySelectorAll('.nav-item').forEach((el) => {
-      const active = el.dataset.route === id;
+      const active =
+        el.dataset.route === id && !(subjectShortcut && el.dataset.route === 'chapters');
       el.classList.toggle('is-active', active);
       if (active) el.setAttribute('aria-current', 'page');
       else el.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.sidebar__shortcut').forEach((btn) => {
+      const active = subjectShortcut !== null && btn.dataset.subject === subjectShortcut;
+      btn.classList.toggle('is-active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
   }
 
