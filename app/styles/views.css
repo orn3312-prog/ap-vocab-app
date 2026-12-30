@@ -859,6 +859,52 @@
   color: var(--accent-contrast);
 }
 
+/* --------------------------------------------------------------------------
+   Active ATA chapter banner (Search)
+   --------------------------------------------------------------------------
+   Prominent context strip shown while a single ATA chapter is filtered —
+   chapter name + word count plus one-click study shortcuts for that chapter.
+   -------------------------------------------------------------------------- */
+.chapter-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  box-shadow: var(--shadow-sm);
+}
+.chapter-banner__info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.chapter-banner__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--accent);
+}
+.chapter-banner__name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.chapter-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chapter-banner__btn {
+  min-height: 30px;
+  white-space: nowrap;
+}
+
 .search-results {
   min-height: 120px;
 }
@@ -1003,6 +1049,14 @@
   .filter-bar {
     grid-template-columns: 1fr 1fr;
     padding: var(--space-3);
+  }
+  .chapter-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+  .chapter-banner__actions .btn {
+    flex: 1 1 auto;
   }
   .fc-card {
     min-height: 300px;

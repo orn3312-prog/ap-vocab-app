@@ -10,6 +10,7 @@
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import * as srs from '../engine/srs.js';
+import { consumeRoutePreset } from '../router.js';
 import {
   el,
   fmt,
@@ -42,6 +43,9 @@ const RATING_BADGE_CLASS = {
 };
 
 export async function renderSrs(root, ctx) {
+  /* Shared preset store + hash query params (`#/srs?ata=ATA%2029`). */
+  const preset = consumeRoutePreset(ctx, 'srs');
+
   root.appendChild(head('SRS 복습', 'SM-2 알고리즘으로 오늘 복습할 카드를 정렬했습니다. Space 로 정답을 확인하세요.'));
 
   const banner = dataBanner(ctx);
@@ -120,6 +124,10 @@ export async function renderSrs(root, ctx) {
     showType: false,
     showTier: false,
     showStudyStatus: false,
+    initial: {
+      subject: (preset && preset.subject) || 'ALL',
+      ataChapter: (preset && preset.ataChapter) || 'ALL',
+    },
     onChange: () => rebuildQueue(),
   });
 
@@ -386,7 +394,6 @@ export async function renderSrs(root, ctx) {
             type: 'button',
             text: '퀴즈로 이동',
             onclick: () => {
-              ctx.nextPreset = null;
               ctx.router.navigate('quiz');
             },
           }),

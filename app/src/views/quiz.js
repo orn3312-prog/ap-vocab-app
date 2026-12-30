@@ -10,6 +10,7 @@
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import * as quiz from '../engine/quiz.js';
+import { consumeRoutePreset } from '../router.js';
 import {
   el,
   fmt,
@@ -30,8 +31,8 @@ import {
 const COUNT_CHOICES = [10, 20, 30];
 
 export async function renderQuiz(root, ctx) {
-  const preset = ctx.nextPreset && ctx.nextPreset.routeId === 'quiz' ? ctx.nextPreset.preset : null;
-  ctx.nextPreset = null;
+  /* Shared preset store + hash query params (`?ata=ATA%2029&wrongOnly=1`). */
+  const preset = consumeRoutePreset(ctx, 'quiz');
 
   root.appendChild(head('퀴즈', '4지선다 객관식 문제로 실력을 점검하세요. 숫자키 1–4로도 답할 수 있습니다.'));
 
@@ -55,9 +56,9 @@ export async function renderQuiz(root, ctx) {
   let neighborSlot = null;
   let lastSetup = {
     mode: quiz.QUIZ_MODES.EN_TO_KO,
-    subject: 'ALL',
-    ataChapter: 'ALL',
-    tier: 'ALL',
+    subject: (preset && preset.subject) || 'ALL',
+    ataChapter: (preset && preset.ataChapter) || 'ALL',
+    tier: (preset && preset.tier) || 'ALL',
     wrongOnly: Boolean(preset && preset.wrongOnly),
     count: 10,
   };
