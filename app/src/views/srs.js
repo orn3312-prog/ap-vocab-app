@@ -26,6 +26,13 @@
    card #1 ("쉬움" → dueDate +4d) can never reset an in-progress session
    even when `totalStudied > activeCount`. Filter changes, Settings limit
    changes and resetAll() still invalidate the session cleanly.
+   Step back & re-rate (v1.15.0): ← 직전 단어 / ArrowLeft during an active
+   (or past-day) session steps back to the previous card with its meaning and
+   all 4 rating buttons revealed. A per-session `preRatingCards` snapshot
+   applies SM-2 exactly once from the ORIGINAL pre-rating state on any re-rate
+   ("Again" re-queue copies are added/removed cleanly; session/daily stats
+   never double-count). `다음 단어 →` still defers UNRATED cards to the back
+   of the queue; a stepped-back already-rated card simply steps forward.
    ========================================================================== */
 
 import * as store from '../db/store.js';
@@ -98,6 +105,10 @@ export async function renderSrs(root, ctx) {
   let currentPool = null;
   /** Ratings made this session: wordId -> 1..4 (persisted with the session). */
   let ratings = {};
+  /** wordId -> SRS record snapshot taken BEFORE the word's first rating in
+      this session (null for brand-new words). A re-rate always recomputes
+      from this snapshot, so SM-2 applies exactly once — never double. */
+  let preRatingCards = new Map();
   /** True once Today's session ran off the end of its queue (all rated). */
   let sessionCompleted = false;
   /** Completed Browse Mode — a finished session re-opened for backward review. */
@@ -507,11 +518,20 @@ export async function renderSrs(root, ctx) {
         uniqueSavedIds.every((id) => allStudiedSet.has(id));
       if (poolStillMatches) {
         const resumed = [];
+        const seenIds = new Set();
         for (const id of savedIds) {
           const entry = planEntryMap.get(id);
           if (!entry) break;
           const card = srsMap.get(id) || null;
-          resumed.push({ entry, card, bucket: bucketFor(card) });
+          if (seenIds.has(id)) {
+            /* A word listed twice can only be a pending "Again" re-queue
+               copy (fresh pools are deduped) — re-tag it so a later re-rate
+               removes the copy cleanly instead of inflating sessionTotal. */
+            resumed.push({ entry, card, bucket: 'practice', isAgainCopy: true });
+          } else {
+            resumed.push({ entry, card, bucket: bucketFor(card) });
+          }
+          seenIds.add(id);
         }
         if (resumed.length === savedIds.length) {
           currentPool = pool;
@@ -576,6 +596,7 @@ export async function renderSrs(root, ctx) {
       history = [];
       deferredCount = 0;
       ratings = {};
+      preRatingCards = new Map();
       completedBrowse = false;
       sessionCompleted = false;
       await persistSession();
@@ -641,6 +662,7 @@ export async function renderSrs(root, ctx) {
     deferredCount = 0;
     /* Today's session state never leaks into past-day review. */
     ratings = {};
+    preRatingCards = new Map();
     completedBrowse = false;
     sessionCompleted = false;
 
@@ -714,6 +736,24 @@ export async function renderSrs(root, ctx) {
     card.appendChild(el('div', { class: 'srs-card__top' }, [wordBadges(entry)]));
     card.appendChild(el('div', { class: 'srs-card__term', text: entry.t || '' }));
 
+    /* Stepped-back (already-rated) card — a subtle pill shows the previous
+       rating so a 1-tap re-rating is obvious ("다시 선택하면 변경됩니다"). */
+    const currentRating = ratings[String(entry.i)];
+    const isRatedCard = currentRating !== undefined && currentRating !== null;
+    if (isRatedCard) {
+      const ratingMeta = srs.RATING_LABELS[currentRating] || null;
+      card.appendChild(
+        el('div', { class: 'srs-card__status' }, [
+          badge(
+            ratingMeta
+              ? `이전 평가: ${ratingMeta.ko} · 다시 선택하면 변경됩니다`
+              : '이전 평가 있음 · 다시 선택하면 변경됩니다',
+            RATING_BADGE_CLASS[ratingMeta ? ratingMeta.tone : ''] || 'badge--outline'
+          ),
+        ])
+      );
+    }
+
     if (!revealed) {
       const revealBtn = el('button', {
         class: 'btn btn--primary btn--block',
@@ -731,8 +771,10 @@ export async function renderSrs(root, ctx) {
 
     /* Bookmark row. */
     const actionNodes = [makeBookmarkButton(entry)];
-    /* Past-day review has no "defer" concept — plain forward navigation only. */
-    if (reviewMode === null) {
+    /* Past-day review has no "defer" concept — plain forward navigation only.
+       An already-rated (stepped-back) card is never deferred either, so its
+       보류 button disappears — a finished card can't re-enter the queue. */
+    if (reviewMode === null && !isRatedCard) {
       actionNodes.push(
         el('button', {
           class: 'btn btn--sm btn--ghost',
@@ -750,33 +792,59 @@ export async function renderSrs(root, ctx) {
   }
 
   /**
-   * ← 직전 단어 (rating badge, click = detail modal) /
-   * 다음 단어 (click = defer current card to the queue end, "미리보기" peeks).
+   * ← 직전 단어 (click = step back to the previous card for a 1-tap re-rate,
+   * rating badge, "상세" peeks the detail modal) /
+   * 다음 단어 (click = defer an UNRATED current card to the queue end, plain
+   * forward step on a stepped-back already-rated card, "미리보기" peeks).
    */
   function renderNeighborBar() {
-    const prevItem = history.length ? history[history.length - 1] : null;
-    const nextItem = cursor + 1 < queue.length ? queue[cursor + 1] : null;
+    const currentItem = queue[cursor];
+    const currentRating = currentItem ? ratings[String(currentItem.entry.i)] : undefined;
+    const currentRated = currentRating !== undefined && currentRating !== null;
+
+    /* Previous CARD in the queue (cursor - 1) — stepping back works all the
+       way to card 0, not just along the session's rating history. */
+    const prevItem = cursor > 0 ? queue[cursor - 1] : null;
+    const prevRating = prevItem ? ratings[String(prevItem.entry.i)] : undefined;
+    const prevMeta =
+      prevRating !== undefined && prevRating !== null
+        ? srs.RATING_LABELS[prevRating] || null
+        : null;
 
     const prev = prevItem
       ? {
           term: prevItem.entry.t || '',
           sub: prevItem.entry.k || '',
-          badge: badge(
-            prevItem.ratingLabel,
-            RATING_BADGE_CLASS[prevItem.tone] || 'badge--outline'
-          ),
-          onClick: () => showWordDetail(ctx, prevItem.entry.i),
+          badge: prevMeta
+            ? badge(prevMeta.ko, RATING_BADGE_CLASS[prevMeta.tone] || 'badge--outline')
+            : null,
+          hint: '클릭해 이전 단어로 돌아가기',
+          actionLabel: '상세',
+          onAction: () => showWordDetail(ctx, prevItem.entry.i),
+          onClick: () => stepBack(),
         }
       : null;
+
+    const nextItem = cursor + 1 < queue.length ? queue[cursor + 1] : null;
 
     const next = nextItem
       ? {
           term: nextItem.entry.t || '',
           badge: ataBadge(nextItem.entry.a),
-          hint: reviewMode === null ? '클릭해 보류 후 다음으로' : '클릭해 다음으로',
+          /* Unrated current card → defer-to-back (the beloved behavior);
+             stepped-back already-rated card → plain forward step. */
+          hint:
+            reviewMode === null
+              ? currentRated
+                ? '클릭해 다음 카드로'
+                : '클릭해 보류 후 다음으로'
+              : '클릭해 다음으로',
           actionLabel: '미리보기',
           onAction: () => showWordDetail(ctx, nextItem.entry.i),
-          onClick: () => (reviewMode === null ? deferCurrent() : advanceNext()),
+          onClick: () => {
+            if (reviewMode !== null || currentRated) advanceForward();
+            else deferCurrent();
+          },
         }
       : null;
 
@@ -789,9 +857,16 @@ export async function renderSrs(root, ctx) {
     });
   }
 
-  /** Moves the current (unknown) card to the back of the queue and advances. */
+  /** Moves the current (unknown) card to the back of the queue and advances.
+      Already-rated (stepped-back) cards are never deferred — a plain forward
+      step applies instead, so a finished card can't re-enter the queue. */
   function deferCurrent() {
     if (cursor + 1 >= queue.length) return;
+    const current = queue[cursor];
+    if (current && ratings[String(current.entry.i)] !== undefined) {
+      advanceForward();
+      return;
+    }
     const [item] = queue.splice(cursor, 1);
     queue.push(item);
     deferredCount += 1;
@@ -801,11 +876,27 @@ export async function renderSrs(root, ctx) {
     render();
   }
 
-  /** Plain forward step (used by past-day review, where deferring is off). */
-  function advanceNext() {
+  /** Steps back to the previous card (cursor - 1), revealed for a 1-tap
+      re-rating — available whenever cursor > 0 (Today + past-day review). */
+  function stepBack() {
+    if (cursor <= 0) return;
+    cursor -= 1;
+    /* The previously seen card's meaning + all 4 rating buttons are visible
+       immediately, so changing its rating is a single tap. */
+    revealed = true;
+    persistSession();
+    render();
+  }
+
+  /** Plain forward step WITHOUT deferring — used on a stepped-back
+      already-rated card and in past-day review. The next card opens revealed
+      only when it was already rated earlier this session. */
+  function advanceForward() {
     if (cursor + 1 >= queue.length) return;
     cursor += 1;
-    revealed = false;
+    const nextItem = queue[cursor];
+    revealed = Boolean(nextItem) && ratings[String(nextItem.entry.i)] !== undefined;
+    persistSession();
     render();
   }
 
@@ -847,11 +938,13 @@ export async function renderSrs(root, ctx) {
       rateGrid.appendChild(btn);
     }
     wrap.appendChild(rateGrid);
+    /* Already-rated (stepped-back) cards can't be deferred — no S hint. */
+    const ratedHere = ratings[String(entry.i)] !== undefined;
     wrap.appendChild(
       el('div', {
         class: 'u-subtle u-center',
         text:
-          reviewMode === null
+          reviewMode === null && !ratedHere
             ? '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움 · S 보류'
             : '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움',
       })
@@ -861,18 +954,102 @@ export async function renderSrs(root, ctx) {
 
   async function rate(entry, item, rating) {
     try {
-      /* New cards carry no record yet — seed one with the real wordId so the
-         rating is stored against the word (never the engine '__pending__' id). */
-      const current = item.card || srs.createCard(entry.i);
-      const isNew = current.state === 'new';
-      const next = srs.applyRating(current, rating);
-      await store.saveSrs(next);
+      const wordId = entry.i;
+      const ratingKey = String(wordId);
+      const prevRating = ratings[ratingKey];
+      const wasAlreadyRated = prevRating !== undefined && prevRating !== null;
 
+      /* First rating of this word in this session → snapshot its ORIGINAL
+         SRS record (null for brand-new words) BEFORE the rating lands, so a
+         later re-rate recomputes from the pre-rating state and SM-2 applies
+         exactly once — never double. New cards still carry no record yet:
+         the snapshot stays null and `srs.createCard` seeds below. */
+      if (!preRatingCards.has(wordId)) {
+        preRatingCards.set(wordId, item.card ? { ...item.card } : null);
+      }
+      const baseCard = preRatingCards.has(wordId)
+        ? preRatingCards.get(wordId) || srs.createCard(wordId)
+        : item.card || srs.createCard(wordId);
+      const isNew = baseCard.state === 'new';
+
+      const next = srs.applyRating(baseCard, rating);
+      await store.saveSrs(next);
+      srsMap.set(wordId, next);
+
+      /* Keep every queue copy of this word on the freshly computed card so
+         interval previews stay truthful when the user steps back again. */
+      for (const q of queue) {
+        if (String(q.entry.i) === ratingKey) q.card = next;
+      }
+
+      const ratingMeta = srs.RATING_LABELS[rating] || null;
+      const wasAgain = prevRating === srs.RATING.AGAIN;
+      const nowAgain = rating === srs.RATING.AGAIN;
+
+      if (wasAlreadyRated) {
+        /* --- RE-RATE (stepped back to an already-rated card) ------------
+           SM-2 applies ONCE from the snapshot above; the daily/session
+           review counters never double-count and the "Again" re-queue copy
+           is added / removed so `sessionTotal` stays truthful. */
+        if (wasAgain && !nowAgain) {
+          /* 다시 → 어려움/알맞음/쉬움: drop the pending re-queue copy. */
+          const copyIndex = queue.findIndex(
+            (q, idx) =>
+              idx > cursor && q.isAgainCopy && String(q.entry.i) === ratingKey
+          );
+          if (copyIndex >= 0) {
+            queue.splice(copyIndex, 1);
+            sessionTotal = Math.max(0, sessionTotal - 1);
+          }
+        } else if (
+          !wasAgain &&
+          nowAgain &&
+          (next.state === 'learning' || next.state === 'relearning')
+        ) {
+          /* 어려움/알맞음/쉬움 → 다시: re-queue within this session unless a
+             copy is already pending for this word. */
+          const hasCopy = queue.some(
+            (q, idx) =>
+              idx > cursor && q.isAgainCopy && String(q.entry.i) === ratingKey
+          );
+          if (!hasCopy) {
+            queue.push({ entry, card: next, bucket: 'practice', isAgainCopy: true });
+            sessionTotal += 1;
+          }
+        }
+        if (wasAgain !== nowAgain) {
+          sessionStats.again = Math.max(0, sessionStats.again + (nowAgain ? 1 : -1));
+        }
+
+        ratings[ratingKey] = rating;
+        /* Keep the 직전 단어 history entry's label/tone in sync. */
+        const histEntry = history.find((h) => String(h.entry.i) === ratingKey);
+        if (histEntry) {
+          histEntry.rating = rating;
+          histEntry.ratingLabel = ratingMeta ? ratingMeta.ko : String(rating);
+          histEntry.tone = ratingMeta ? ratingMeta.tone : '';
+        }
+
+        if (typeof ctx.refreshBadge === 'function') ctx.refreshBadge();
+        ctx.toast(
+          `${entry.t} 평가를 '${ratingMeta ? ratingMeta.ko : rating}'(으)로 변경했습니다`,
+          'success'
+        );
+        cursor += 1;
+        const nextItem = queue[cursor];
+        /* The card ahead may already be rated (the user walked past it) —
+           then it opens revealed, exactly like a re-rated card does. */
+        revealed = Boolean(nextItem) && ratings[String(nextItem.entry.i)] !== undefined;
+        if (cursor >= queue.length) sessionCompleted = true;
+        await persistSession();
+        render();
+        return;
+      }
+
+      /* --- FIRST rating of this word in this session --------------------- */
       const patch = { reviewed: 1 };
       if (isNew) patch.learned = 1;
       await store.bumpDailyStats(store.todayKey(), patch);
-
-      srsMap.set(entry.i, next);
 
       /* Today's session — remember the rated word inside Today's study-day
          record (best-effort; a storage hiccup never blocks the rating). */
@@ -900,10 +1077,9 @@ export async function renderSrs(root, ctx) {
       }
       sessionStats.reviewed += 1;
       if (isNew) sessionStats.learned += 1;
-      if (rating === srs.RATING.AGAIN) sessionStats.again += 1;
+      if (nowAgain) sessionStats.again += 1;
 
       /* Remember what was just reviewed for the 직전 단어 neighbor card. */
-      const ratingMeta = srs.RATING_LABELS[rating] || null;
       history.push({
         entry,
         rating,
@@ -911,18 +1087,19 @@ export async function renderSrs(root, ctx) {
         tone: ratingMeta ? ratingMeta.tone : '',
       });
 
-      /* Re-queue "Again" learning cards within this session. */
+      /* Re-queue "Again" learning cards within this session — tagged so a
+         later re-rate can remove the copy cleanly. */
       if (
-        rating === srs.RATING.AGAIN &&
+        nowAgain &&
         (next.state === 'learning' || next.state === 'relearning')
       ) {
-        queue.push({ entry, card: next, bucket: 'practice' });
+        queue.push({ entry, card: next, bucket: 'practice', isAgainCopy: true });
         sessionTotal += 1;
       }
 
       if (typeof ctx.refreshBadge === 'function') ctx.refreshBadge();
 
-      ratings[String(entry.i)] = rating;
+      ratings[ratingKey] = rating;
       cursor += 1;
       revealed = false;
       /* Ran off the end of the queue → Today's session is complete. */
@@ -1245,6 +1422,7 @@ export async function renderSrs(root, ctx) {
     sessionCompleted = false;
     history = [];
     ratings = {};
+    preRatingCards = new Map();
     deferredCount = 0;
     sessionStats = { reviewed: 0, learned: 0, again: 0 };
     persistSession();
@@ -1299,6 +1477,25 @@ export async function renderSrs(root, ctx) {
         event.preventDefault();
         rate(queue[cursor].entry, queue[cursor], Number(event.key));
         break;
+      case 'ArrowLeft':
+        /* Step back to the previous card (cursor - 1) — revealed for a 1-tap
+           re-rating, all the way to card 0. */
+        if (cursor > 0) {
+          event.preventDefault();
+          stepBack();
+        }
+        break;
+      case 'ArrowRight': {
+        /* On a stepped-back already-rated card: plain forward step (never
+           defers a finished card). On an unrated card the defer-to-back flow
+           stays click / `S`-only — ArrowRight must not skip it silently. */
+        const currentItem = queue[cursor];
+        if (currentItem && ratings[String(currentItem.entry.i)] !== undefined) {
+          event.preventDefault();
+          advanceForward();
+        }
+        break;
+      }
       case 'b':
       case 'B': {
         const entry = queue[cursor].entry;
