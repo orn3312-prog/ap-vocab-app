@@ -16,6 +16,104 @@ export async function renderSettings(root, ctx) {
   const banner = dataBanner(ctx);
   if (banner) root.appendChild(banner);
 
+  /* --- PWA app install ------------------------------------------------------ */
+  const pwaInstall = ctx.pwaInstall || null;
+
+  const installCardBody = el('div', { class: 'card__body u-stack' });
+  const installCard = el('div', { class: 'card' }, [
+    el('div', { class: 'card__head' }, [
+      el('span', { class: 'card__title', text: '앱 설치 (안드로이드 · 아이폰 · PC)' }),
+    ]),
+    installCardBody,
+  ]);
+
+  function renderInstallCard() {
+    installCardBody.innerHTML = '';
+
+    /* Already running as an installed standalone app. */
+    if (pwaInstall && pwaInstall.isStandalone()) {
+      installCardBody.appendChild(
+        el('div', { class: 'u-row' }, [badge('앱으로 설치됨', 'badge--success')])
+      );
+      installCardBody.appendChild(
+        el('p', {
+          class: 'u-muted',
+          text:
+            '현재 설치된 앱으로 실행 중입니다. 아래 "오프라인 PWA 데이터"에서 ' +
+            '"전체 오프라인 데이터 다운로드"를 실행하면 네트워크 없이 사용할 수 있습니다.',
+        })
+      );
+      return;
+    }
+
+    /* Browser is ready to offer its native install dialog. */
+    if (pwaInstall && pwaInstall.canInstall()) {
+      installCardBody.appendChild(
+        el('p', {
+          class: 'u-muted',
+          text:
+            '브라우저의 설치 안내에서 "설치"를 누르면 홈 화면·바탕화면에 ' +
+            '앱 아이콘이 추가됩니다.',
+        })
+      );
+      installCardBody.appendChild(
+        el('button', {
+          class: 'btn btn--primary',
+          type: 'button',
+          text: '📲 지금 앱 설치하기',
+          onclick: async () => {
+            try {
+              await pwaInstall.promptInstall();
+            } catch (_) {
+              /* the native dialog reports its own outcome via appinstalled */
+            }
+          },
+        })
+      );
+      return;
+    }
+
+    /* No prompt yet (or unsupported): manual instructions per platform. */
+    installCardBody.appendChild(
+      el('div', { class: 'banner banner--info u-stack' }, [
+        el('div', {}, [
+          el('strong', { text: 'Android Chrome' }),
+          el('div', {
+            class: 'u-subtle',
+            text: '우상단 ⋮ 메뉴 → 앱 설치 (또는 "홈 화면에 추가")',
+          }),
+        ]),
+        el('div', {}, [
+          el('strong', { text: 'iPhone / iPad Safari' }),
+          el('div', { class: 'u-subtle', text: '공유 버튼 → "홈 화면에 추가"' }),
+        ]),
+        el('div', {
+          class: 'u-subtle',
+          text:
+            '설치 후 아래 "오프라인 PWA 데이터"에서 "전체 오프라인 데이터 다운로드"를 ' +
+            '한 번 실행하면 네트워크 없이 100% 학습할 수 있습니다.',
+        }),
+      ])
+    );
+  }
+
+  renderInstallCard();
+
+  /* beforeinstallprompt usually arrives seconds after load — refresh the card
+     in place when the install state changes (self-unsubscribes once the view
+     is gone, since views have no unmount hook). */
+  if (pwaInstall) {
+    const unsubscribe = pwaInstall.subscribe(() => {
+      if (!installCard.isConnected) {
+        unsubscribe();
+        return;
+      }
+      renderInstallCard();
+    });
+  }
+
+  root.appendChild(installCard);
+
   const settings = await store.getAllSettings().catch(() => store.DEFAULT_SETTINGS);
 
   /* --- Theme ----------------------------------------------------------------- */

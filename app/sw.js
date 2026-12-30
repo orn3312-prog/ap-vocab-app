@@ -12,7 +12,7 @@
    Progress is reported back with { type: 'PRECACHE_PROGRESS', ... }
    ========================================================================== */
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const SHELL_CACHE = `ap-vocab-shell-v${VERSION}`;
 const DATA_CACHE = `ap-vocab-data-v${VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -44,6 +44,10 @@ const SHELL_ASSETS = [
   './icons/favicon.svg',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png',
+  './icons/apple-touch-icon.png',
 ];
 
 /* Set while a bulk chunk download is running. */

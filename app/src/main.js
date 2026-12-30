@@ -15,6 +15,52 @@ import { views } from './views/index.js';
 const THEME_KEY = 'ap_vocab_theme';
 
 /* --------------------------------------------------------------------------
+   PWA install (beforeinstallprompt / appinstalled)
+   --------------------------------------------------------------------------
+   These listeners are registered at module load time — Android Chrome can
+   fire `beforeinstallprompt` before DOMContentLoaded / boot(). The event's
+   default mini-infobar is suppressed (preventDefault) so the install offer
+   goes through our own topbar button + Settings card instead.
+   -------------------------------------------------------------------------- */
+
+/** Deferred BeforeInstallPromptEvent from the browser (null = unavailable). */
+let deferredInstallPrompt = null;
+const pwaInstallSubscribers = new Set();
+
+/** True when running as an installed PWA (standalone display mode). */
+function isStandaloneDisplay() {
+  try {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function notifyPwaInstall() {
+  for (const fn of pwaInstallSubscribers) {
+    try {
+      fn();
+    } catch (_) {
+      /* A misbehaving subscriber must never break the shell. */
+    }
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  notifyPwaInstall();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  notifyPwaInstall();
+});
+
+/* --------------------------------------------------------------------------
    Toasts
    -------------------------------------------------------------------------- */
 
@@ -157,6 +203,59 @@ async function boot() {
     if (themePreference === 'system') applyThemePreference('system');
   });
 
+  /* PWA install ----------------------------------------------------------- */
+  const pwaInstall = {
+    /** True when the browser is ready to show its native install dialog. */
+    canInstall: () => Boolean(deferredInstallPrompt) && !isStandaloneDisplay(),
+    /** True when already running as an installed standalone app. */
+    isStandalone: () => isStandaloneDisplay(),
+    /**
+     * Opens the native browser install dialog. Resolves with
+     * `{ outcome: 'accepted' | 'dismissed' | 'unavailable' }`.
+     */
+    promptInstall: async () => {
+      const event = deferredInstallPrompt;
+      if (!event || typeof event.prompt !== 'function') {
+        return { outcome: 'unavailable' };
+      }
+      event.prompt();
+      let outcome = 'dismissed';
+      try {
+        const choice = await event.userChoice;
+        if (choice && choice.outcome) outcome = choice.outcome;
+      } catch (_) {
+        /* userChoice can reject on some engines — the dialog did open. */
+      }
+      deferredInstallPrompt = null;
+      notifyPwaInstall();
+      return { outcome };
+    },
+    /** Subscribe to install-state changes. Returns an unsubscribe function. */
+    subscribe: (fn) => {
+      if (typeof fn !== 'function') return () => {};
+      pwaInstallSubscribers.add(fn);
+      return () => pwaInstallSubscribers.delete(fn);
+    },
+  };
+
+  const installBtn = document.getElementById('btn-install');
+  const syncInstallButton = () => {
+    if (installBtn) installBtn.hidden = !pwaInstall.canInstall();
+  };
+  pwaInstall.subscribe(syncInstallButton);
+  syncInstallButton();
+
+  installBtn?.addEventListener('click', async () => {
+    const { outcome } = await pwaInstall.promptInstall();
+    if (outcome === 'dismissed') {
+      toast('설치가 취소되었습니다. 설정 화면에서 다시 설치할 수 있습니다.', 'info');
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    toast('A&P Vocab 앱이 설치되었습니다!', 'success', 5000);
+  });
+
   /* Database ------------------------------------------------------------- */
   let dbReady = true;
   try {
@@ -208,6 +307,8 @@ async function boot() {
     dbReady,
     router: null,
     toast,
+    /* Native PWA install controls (topbar button + Settings card). */
+    pwaInstall,
     /* Transient preset handed from one view to the next (dashboard links). */
     nextPreset: null,
     setTheme: (preference) => {
@@ -261,6 +362,7 @@ async function boot() {
     routes: ROUTES,
     defaultRoute: DEFAULT_ROUTE,
     toast,
+    pwaInstall,
     setTheme: (p) => {
       themePreference = p;
       applyThemePreference(p);
