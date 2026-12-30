@@ -190,9 +190,9 @@ export async function renderSearch(root, ctx) {
     }
 
     const list = el('div', { class: 'search-list' });
-    for (const { entry } of rows) {
-      list.appendChild(renderRow(entry));
-    }
+    rows.forEach(({ entry }, index) => {
+      list.appendChild(renderRow(entry, index));
+    });
     resultsEl.replaceChildren(list);
 
     moreWrap.replaceChildren();
@@ -208,7 +208,7 @@ export async function renderSearch(root, ctx) {
     }
   }
 
-  function renderRow(entry) {
+  function renderRow(entry, index = -1) {
     const badges = el('div', { class: 'badge-row' }, [
       ...(Array.isArray(entry.s) ? entry.s : []).map((s) =>
         badge(SUBJECT_LABELS[s] || s, 'badge--outline')
@@ -221,7 +221,12 @@ export async function renderSearch(root, ctx) {
     const row = el('button', {
       class: 'search-row',
       type: 'button',
-      onclick: () => showWordDetail(ctx, entry.i),
+      onclick: () =>
+        showWordDetail(ctx, entry.i, {
+          /* Hand the modal the visible result list so ←/→ can walk it. */
+          entries: rows.map((r) => r.entry),
+          index,
+        }),
     }, [
       el('div', { class: 'search-row__main' }, [
         el('span', { class: 'search-row__term', text: entry.t || '' }),
