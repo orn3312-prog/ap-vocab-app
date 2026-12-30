@@ -17,9 +17,12 @@ import {
   dataBanner,
   emptyState,
   badge,
+  ataBadge,
   wordBadges,
   wordDetailBody,
   createFilterBar,
+  createNeighborBar,
+  showWordDetail,
   onKey,
   tap,
 } from './shared.js';
@@ -95,11 +98,13 @@ export async function renderFlashcards(root, ctx) {
   });
 
   const cardArea = el('div', { class: 'fc-area' });
+  const neighborArea = el('div', { class: 'fc-neighbor' });
   const navArea = el('div', { class: 'fc-nav' });
 
   root.appendChild(filterBar.root);
   root.appendChild(el('div', { class: 'fc-topline' }, [counterEl]));
   root.appendChild(cardArea);
+  root.appendChild(neighborArea);
   root.appendChild(navArea);
 
   /* --- Deck building -------------------------------------------------------- */
@@ -170,6 +175,7 @@ export async function renderFlashcards(root, ctx) {
 
   function renderCard() {
     cardArea.replaceChildren();
+    neighborArea.replaceChildren();
     navArea.replaceChildren();
 
     if (!deck.length) {
@@ -204,8 +210,49 @@ export async function renderFlashcards(root, ctx) {
     }
 
     cardArea.appendChild(card);
+    renderNeighborBar();
     renderNav();
     if (flipped) prefetchNearby();
+  }
+
+  /**
+   * ← 이전 단어 / 다음 단어 → strip under the flashcard. Clicking either
+   * side navigates exactly like the ←/→ keys; the small "상세" buttons peek
+   * at the full record in the modal without moving.
+   */
+  function renderNeighborBar() {
+    const prevEntry = cursor > 0 ? deck[cursor - 1] : null;
+    const nextEntry = cursor + 1 < deck.length ? deck[cursor + 1] : null;
+
+    const prev = prevEntry
+      ? {
+          term: prevEntry.t || '',
+          sub: prevEntry.k || '',
+          actionLabel: '상세',
+          onAction: () => showWordDetail(ctx, prevEntry.i),
+          onClick: () => move(-1),
+        }
+      : null;
+
+    const next = nextEntry
+      ? {
+          term: nextEntry.t || '',
+          badge: ataBadge(nextEntry.a),
+          hint: '클릭해 다음 카드로',
+          actionLabel: '상세',
+          onAction: () => showWordDetail(ctx, nextEntry.i),
+          onClick: () => move(1),
+        }
+      : null;
+
+    neighborArea.replaceChildren(
+      createNeighborBar({
+        prevLabel: '이전 단어',
+        nextLabel: '다음 단어',
+        prev,
+        next,
+      })
+    );
   }
 
   function renderFront(entry) {

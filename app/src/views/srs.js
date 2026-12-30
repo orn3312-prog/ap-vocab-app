@@ -17,9 +17,12 @@ import {
   dataBanner,
   emptyState,
   badge,
+  ataBadge,
   wordBadges,
   wordDetailBody,
   createFilterBar,
+  createNeighborBar,
+  showWordDetail,
   onKey,
   tap,
 } from './shared.js';
@@ -29,6 +32,13 @@ const RATING_TONE_CLASS = {
   warn: 'btn--amber',
   accent: 'btn--primary',
   success: 'btn--primary',
+};
+
+const RATING_BADGE_CLASS = {
+  danger: 'badge--danger',
+  warn: 'badge--amber',
+  accent: 'badge--accent',
+  success: 'badge--success',
 };
 
 export async function renderSrs(root, ctx) {
@@ -51,6 +61,10 @@ export async function renderSrs(root, ctx) {
   let cursor = 0;
   let revealed = false;
   let sessionStats = { reviewed: 0, learned: 0, again: 0 };
+  /** Reviewed cards this session: { entry, rating, ratingLabel, tone } */
+  let history = [];
+  /** Cards the user deferred ("보류") to the back of the queue this session. */
+  let deferredCount = 0;
 
   async function loadContext() {
     const [srsAll, bookmarks] = await Promise.all([
@@ -129,6 +143,8 @@ export async function renderSrs(root, ctx) {
     cursor = 0;
     revealed = false;
     sessionStats = { reviewed: 0, learned: 0, again: 0 };
+    history = [];
+    deferredCount = 0;
     render();
   }
 
@@ -193,10 +209,68 @@ export async function renderSrs(root, ctx) {
         }
       },
     });
-    card.appendChild(el('div', { class: 'u-row srs-card__actions' }, [bookmarkBtn]));
+    const deferBtn = el('button', {
+      class: 'btn btn--sm btn--ghost',
+      type: 'button',
+      text: '이 단어 보류 (S)',
+      onclick: () => deferCurrent(),
+    });
+    card.appendChild(el('div', { class: 'u-row srs-card__actions' }, [bookmarkBtn, deferBtn]));
 
     stage.appendChild(card);
+    stage.appendChild(renderNeighborBar());
     renderCounters();
+  }
+
+  /**
+   * ← 직전 단어 (rating badge, click = detail modal) /
+   * 다음 단어 (click = defer current card to the queue end, "미리보기" peeks).
+   */
+  function renderNeighborBar() {
+    const prevItem = history.length ? history[history.length - 1] : null;
+    const nextItem = cursor + 1 < queue.length ? queue[cursor + 1] : null;
+
+    const prev = prevItem
+      ? {
+          term: prevItem.entry.t || '',
+          sub: prevItem.entry.k || '',
+          badge: badge(
+            prevItem.ratingLabel,
+            RATING_BADGE_CLASS[prevItem.tone] || 'badge--outline'
+          ),
+          onClick: () => showWordDetail(ctx, prevItem.entry.i),
+        }
+      : null;
+
+    const next = nextItem
+      ? {
+          term: nextItem.entry.t || '',
+          badge: ataBadge(nextItem.entry.a),
+          hint: '클릭해 보류 후 다음으로',
+          actionLabel: '미리보기',
+          onAction: () => showWordDetail(ctx, nextItem.entry.i),
+          onClick: () => deferCurrent(),
+        }
+      : null;
+
+    return createNeighborBar({
+      className: 'srs-neighbor',
+      prevLabel: '직전 단어',
+      nextLabel: '다음 단어',
+      prev,
+      next,
+    });
+  }
+
+  /** Moves the current (unknown) card to the back of the queue and advances. */
+  function deferCurrent() {
+    if (cursor + 1 >= queue.length) return;
+    const [item] = queue.splice(cursor, 1);
+    queue.push(item);
+    deferredCount += 1;
+    revealed = false;
+    ctx.toast('현재 단어를 큐 뒤로 보냈습니다', 'info');
+    render();
   }
 
   function renderAnswer(entry, item) {
@@ -238,7 +312,7 @@ export async function renderSrs(root, ctx) {
     }
     wrap.appendChild(rateGrid);
     wrap.appendChild(
-      el('div', { class: 'u-subtle u-center', text: '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움' })
+      el('div', { class: 'u-subtle u-center', text: '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움 · S 보류' })
     );
     return wrap;
   }
@@ -260,6 +334,15 @@ export async function renderSrs(root, ctx) {
       sessionStats.reviewed += 1;
       if (isNew) sessionStats.learned += 1;
       if (rating === srs.RATING.AGAIN) sessionStats.again += 1;
+
+      /* Remember what was just reviewed for the 직전 단어 neighbor card. */
+      const ratingMeta = srs.RATING_LABELS[rating] || null;
+      history.push({
+        entry,
+        rating,
+        ratingLabel: ratingMeta ? ratingMeta.ko : String(rating),
+        tone: ratingMeta ? ratingMeta.tone : '',
+      });
 
       /* Re-queue "Again" learning cards within this session. */
       if (
@@ -289,6 +372,7 @@ export async function renderSrs(root, ctx) {
           badge(`복습 ${fmt(sessionStats.reviewed)}장`, 'badge--accent'),
           badge(`새 단어 ${fmt(sessionStats.learned)}개`, 'badge--amber'),
           badge(`다시 ${fmt(sessionStats.again)}회`, 'badge--danger'),
+          deferredCount ? badge(`보류 ${fmt(deferredCount)}장`, 'badge--outline') : null,
         ]),
         el('div', { class: 'u-row u-center' }, [
           el('button', {
@@ -347,6 +431,11 @@ export async function renderSrs(root, ctx) {
           .catch((err) => ctx.toast(`북마크 실패: ${err.message}`, 'danger'));
         break;
       }
+      case 's':
+      case 'S':
+        event.preventDefault();
+        deferCurrent();
+        break;
       default:
         break;
     }

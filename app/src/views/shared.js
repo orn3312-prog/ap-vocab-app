@@ -294,6 +294,9 @@ export function onKey(root, handler) {
     const tag = target && target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (target && target.isContentEditable) return;
+    /* Neighbor cards own their own Enter/Space activation — never double-fire
+       view shortcuts (flip / reveal / rate) while one of them has focus. */
+    if (target && target.closest && target.closest('.neighbor-card')) return;
     handler(event);
   };
   root.addEventListener('keydown', listener);
@@ -306,6 +309,132 @@ export function tap(button, fn) {
     button.blur();
     fn(event);
   });
+}
+
+/* --------------------------------------------------------------------------
+   Neighbor context bar (직전 / 다음 단어 strip)
+   -------------------------------------------------------------------------- */
+
+function neighborSlot(side, labelText, item, emptyText) {
+  const isPrev = side === 'prev';
+  const arrow = el('span', {
+    class: 'neighbor-card__arrow',
+    'aria-hidden': 'true',
+    text: isPrev ? '←' : '→',
+  });
+  const labelRow = (extra) =>
+    el('div', { class: 'neighbor-card__label' }, isPrev ? [arrow, ...extra] : [...extra, arrow]);
+
+  /* Muted empty state — no previous item / no next item. */
+  if (!item) {
+    return el(
+      'div',
+      {
+        class: `neighbor-card neighbor-card--${side} is-empty`,
+        'aria-disabled': 'true',
+      },
+      [
+        labelRow([el('span', { class: 'neighbor-card__label-text', text: labelText })]),
+        el('div', { class: 'neighbor-card__term u-subtle', text: emptyText }),
+      ]
+    );
+  }
+
+  const card = el('div', {
+    class: `neighbor-card neighbor-card--${side}`,
+    role: 'button',
+    tabindex: '0',
+    'aria-label': `${labelText}: ${item.term || ''}`.trim(),
+  });
+
+  card.appendChild(
+    labelRow([
+      el('span', { class: 'neighbor-card__label-text', text: labelText }),
+      item.badge || null,
+    ])
+  );
+  card.appendChild(el('div', { class: 'neighbor-card__term', text: item.term || '—' }));
+  if (item.sub) {
+    card.appendChild(el('div', { class: 'neighbor-card__sub u-subtle', text: item.sub }));
+  }
+
+  const actionBtn =
+    item.actionLabel && typeof item.onAction === 'function'
+      ? el('button', {
+          class: 'btn btn--sm btn--ghost neighbor-card__action',
+          type: 'button',
+          text: item.actionLabel,
+          onclick: (event) => {
+            event.stopPropagation();
+            item.onAction();
+          },
+        })
+      : null;
+
+  if (item.hint || actionBtn) {
+    card.appendChild(
+      el('div', { class: 'neighbor-card__foot' }, [
+        item.hint
+          ? el('span', { class: 'neighbor-card__hint u-subtle', text: item.hint })
+          : null,
+        actionBtn,
+      ])
+    );
+  }
+
+  const activate = () => {
+    if (typeof item.onClick === 'function') item.onClick();
+  };
+  card.addEventListener('click', activate);
+  card.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      activate();
+    }
+  });
+
+  return card;
+}
+
+/**
+ * Reusable 2-column previous/next context strip used by SRS, Flashcards,
+ * Quiz and the word-detail modal.
+ *
+ * @param {object} options
+ * @param {string} [options.prevLabel='직전 단어']
+ * @param {string} [options.nextLabel='다음 단어']
+ * @param {string} [options.className] extra class for the strip root
+ * @param {object|null} [options.prev] left slot:
+ *   `{ term, sub, badge, hint, actionLabel, onAction, onClick }`
+ * @param {object|null} [options.next] right slot (same shape as `prev`)
+ * @param {string} [options.prevEmpty='직전 단어 없음']
+ * @param {string} [options.nextEmpty='마지막 단어입니다']
+ * @returns {HTMLElement} `.neighbor-bar`
+ */
+export function createNeighborBar(options = {}) {
+  return el(
+    'div',
+    {
+      class: `neighbor-bar ${options.className || ''}`.trim(),
+      role: 'group',
+      'aria-label': '이전 / 다음 단어',
+    },
+    [
+      neighborSlot(
+        'prev',
+        options.prevLabel || '직전 단어',
+        options.prev || null,
+        options.prevEmpty || '직전 단어 없음'
+      ),
+      neighborSlot(
+        'next',
+        options.nextLabel || '다음 단어',
+        options.next || null,
+        options.nextEmpty || '마지막 단어입니다'
+      ),
+    ]
+  );
 }
 
 /* --------------------------------------------------------------------------
@@ -555,14 +684,34 @@ export function openModal({ title, content, onClose } = {}) {
 /**
  * Loads the full record for `id` and shows the detail modal with SRS status,
  * a bookmark toggle and a wrong-note release button.
+ *
+ * When `options.entries` (+ `options.index`) is supplied, the modal grows a
+ * neighbor bar (← 이전 단어 / 다음 단어 →) and ArrowLeft / ArrowRight switch
+ * the modal to the adjacent entry. Calling without options stays exactly as
+ * before (backwards compatible).
+ *
  * @param {object} ctx app context (for toasts)
  * @param {string} id word id
- * @param {{onChanged?:Function}} [options]
+ * @param {{onChanged?:Function, entries?:Array<object>, index?:number}} [options]
  */
 export async function showWordDetail(ctx, id, options = {}) {
+  const entries = Array.isArray(options.entries) ? options.entries : null;
+  let index = -1;
+  if (entries) {
+    const requested = Number(options.index);
+    if (Number.isInteger(requested) && requested >= 0 && requested < entries.length) {
+      index = requested;
+    }
+  }
+
+  const initialId =
+    entries && index >= 0 && entries[index] && entries[index].i
+      ? entries[index].i
+      : id;
+
   let record = null;
   try {
-    record = await loader.getWordById(id);
+    record = await loader.getWordById(initialId);
   } catch (err) {
     record = null;
   }
@@ -571,76 +720,157 @@ export async function showWordDetail(ctx, id, options = {}) {
     return null;
   }
 
-  const wordId = String(record.id || id);
-  const [srsRecord, bookmarked, wrongNotes] = await Promise.all([
-    store.getSrs(wordId).catch(() => null),
-    store.isBookmarked(wordId).catch(() => false),
-    store.getAllWrongNotes().catch(() => new Map()),
-  ]);
-  const wrong = wrongNotes.get(wordId) || null;
-
   const content = el('div', { class: 'u-stack' });
-
-  content.appendChild(wordBadges(record));
-  content.appendChild(wordDetailBody(record));
-
-  /* Status row ----------------------------------------------------------- */
-  const statusRow = el('div', { class: 'u-row word-detail__status' });
-  statusRow.appendChild(studyStatusBadge({ srsRecord, bookmarked, wrong: Boolean(wrong) }));
-  if (srsRecord && srsRecord.dueDate && srsRecord.state !== 'new') {
-    const due = new Date(srsRecord.dueDate);
-    const dueText =
-      due.getTime() <= Date.now()
-        ? '복습 가능'
-        : `다음 복습 ${due.toLocaleDateString('ko-KR')} ${due.toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}`;
-    statusRow.appendChild(badge(dueText, 'badge--outline'));
-  }
-  content.appendChild(statusRow);
-
-  /* Actions ---------------------------------------------------------------- */
-  const actions = el('div', { class: 'u-row' });
-
-  let isBookmarked = bookmarked;
-  const bookmarkBtn = el('button', {
-    class: `btn btn--sm ${isBookmarked ? 'btn--amber' : ''}`,
-    type: 'button',
-    text: isBookmarked ? '★ 북마크 해제' : '☆ 북마크',
+  const modal = openModal({
+    title: record.term || String(initialId),
+    content,
+    onClose: () => detachArrowNav(),
   });
-  bookmarkBtn.addEventListener('click', async () => {
-    try {
-      isBookmarked = await store.toggleBookmark(wordId);
-      bookmarkBtn.textContent = isBookmarked ? '★ 북마크 해제' : '☆ 북마크';
-      bookmarkBtn.classList.toggle('btn--amber', isBookmarked);
-    } catch (err) {
-      if (ctx && ctx.toast) ctx.toast(`북마크 실패: ${err.message}`, 'danger');
+  const titleEl = modal.dialog.querySelector('.modal__title');
+
+  /** (Re)paints the whole modal body for one loaded record. */
+  async function renderRecord(rec) {
+    const wordId = String(rec.id || '');
+    const [srsRecord, bookmarked, wrongNotes] = await Promise.all([
+      store.getSrs(wordId).catch(() => null),
+      store.isBookmarked(wordId).catch(() => false),
+      store.getAllWrongNotes().catch(() => new Map()),
+    ]);
+    const wrong = wrongNotes.get(wordId) || null;
+
+    const next = el('div', { class: 'u-stack' });
+
+    next.appendChild(wordBadges(rec));
+    next.appendChild(wordDetailBody(rec));
+
+    /* Status row --------------------------------------------------------- */
+    const statusRow = el('div', { class: 'u-row word-detail__status' });
+    statusRow.appendChild(studyStatusBadge({ srsRecord, bookmarked, wrong: Boolean(wrong) }));
+    if (srsRecord && srsRecord.dueDate && srsRecord.state !== 'new') {
+      const due = new Date(srsRecord.dueDate);
+      const dueText =
+        due.getTime() <= Date.now()
+          ? '복습 가능'
+          : `다음 복습 ${due.toLocaleDateString('ko-KR')} ${due.toLocaleTimeString('ko-KR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}`;
+      statusRow.appendChild(badge(dueText, 'badge--outline'));
     }
-  });
-  actions.appendChild(bookmarkBtn);
+    next.appendChild(statusRow);
 
-  if (wrong) {
-    const wrongBtn = el('button', {
-      class: 'btn btn--sm btn--ghost',
+    /* Actions ------------------------------------------------------------ */
+    const actions = el('div', { class: 'u-row' });
+
+    let isBookmarked = bookmarked;
+    const bookmarkBtn = el('button', {
+      class: `btn btn--sm ${isBookmarked ? 'btn--amber' : ''}`,
       type: 'button',
-      text: `오답 노트 해제 (${wrong.wrongCount}회)`,
+      text: isBookmarked ? '★ 북마크 해제' : '☆ 북마크',
     });
-    wrongBtn.addEventListener('click', async () => {
+    bookmarkBtn.addEventListener('click', async () => {
       try {
-        await store.clearWrong(wordId);
-        if (ctx && ctx.toast) ctx.toast('오답 노트에서 해제했습니다.', 'success');
-        wrongBtn.remove();
-        if (typeof options.onChanged === 'function') options.onChanged();
+        isBookmarked = await store.toggleBookmark(wordId);
+        bookmarkBtn.textContent = isBookmarked ? '★ 북마크 해제' : '☆ 북마크';
+        bookmarkBtn.classList.toggle('btn--amber', isBookmarked);
       } catch (err) {
-        if (ctx && ctx.toast) ctx.toast(`해제 실패: ${err.message}`, 'danger');
+        if (ctx && ctx.toast) ctx.toast(`북마크 실패: ${err.message}`, 'danger');
       }
     });
-    actions.appendChild(wrongBtn);
+    actions.appendChild(bookmarkBtn);
+
+    if (wrong) {
+      const wrongBtn = el('button', {
+        class: 'btn btn--sm btn--ghost',
+        type: 'button',
+        text: `오답 노트 해제 (${wrong.wrongCount}회)`,
+      });
+      wrongBtn.addEventListener('click', async () => {
+        try {
+          await store.clearWrong(wordId);
+          if (ctx && ctx.toast) ctx.toast('오답 노트에서 해제했습니다.', 'success');
+          wrongBtn.remove();
+          if (typeof options.onChanged === 'function') options.onChanged();
+        } catch (err) {
+          if (ctx && ctx.toast) ctx.toast(`해제 실패: ${err.message}`, 'danger');
+        }
+      });
+      actions.appendChild(wrongBtn);
+    }
+
+    next.appendChild(actions);
+
+    /* Neighbor bar (only when the caller handed us a list to walk). ------- */
+    if (entries && index >= 0) {
+      const fromEntry = (entry) =>
+        entry
+          ? {
+              term: entry.t || '',
+              sub: entry.k || entry.a || '',
+              onClick: () => {
+                if (entry.i) void loadInto(entry.i);
+              },
+            }
+          : null;
+      next.appendChild(
+        createNeighborBar({
+          prevLabel: '이전 단어',
+          nextLabel: '다음 단어',
+          prev: index > 0 ? fromEntry(entries[index - 1]) : null,
+          next: index < entries.length - 1 ? fromEntry(entries[index + 1]) : null,
+          prevEmpty: '이전 단어 없음',
+          nextEmpty: '마지막 단어입니다',
+        })
+      );
+    }
+
+    content.replaceChildren(next);
+    titleEl.textContent = rec.term || wordId;
+    return rec;
   }
 
-  content.appendChild(actions);
+  /** Loads a word by id and swaps the modal over to it. */
+  async function loadInto(wordId) {
+    let rec = null;
+    try {
+      rec = await loader.getWordById(wordId);
+    } catch (err) {
+      rec = null;
+    }
+    if (!rec) {
+      if (ctx && ctx.toast) ctx.toast('단어 레코드를 불러오지 못했습니다.', 'danger');
+      return;
+    }
+    if (entries) {
+      const at = entries.findIndex((e) => String(e && e.i) === String(rec.id));
+      if (at >= 0) index = at;
+    }
+    await renderRecord(rec);
+  }
 
-  const modal = openModal({ title: record.term || String(id), content });
+  /* Arrow-key navigation while the modal is open (entries mode only). ----- */
+  function onArrowNav(event) {
+    if (!entries || index < 0) return;
+    if (event.key === 'ArrowLeft') {
+      if (index > 0) {
+        event.preventDefault();
+        void loadInto(entries[index - 1].i);
+      }
+    } else if (event.key === 'ArrowRight') {
+      if (index < entries.length - 1) {
+        event.preventDefault();
+        void loadInto(entries[index + 1].i);
+      }
+    }
+  }
+  function attachArrowNav() {
+    document.addEventListener('keydown', onArrowNav, true);
+  }
+  function detachArrowNav() {
+    document.removeEventListener('keydown', onArrowNav, true);
+  }
+  if (entries && index >= 0) attachArrowNav();
+
+  await renderRecord(record);
   return modal;
 }

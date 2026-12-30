@@ -17,9 +17,11 @@ import {
   dataBanner,
   emptyState,
   badge,
+  ataBadge,
   wordBadges,
   wordDetailBody,
   createFilterBar,
+  createNeighborBar,
   onKey,
   tap,
   showWordDetail,
@@ -47,6 +49,10 @@ export async function renderQuiz(root, ctx) {
   let session = null;
   let currentQ = 0;
   let answered = false; // current question answered (showing feedback)
+  /** Answered questions this session: { q, correct } — feeds the 직전 문제 card. */
+  let quizHistory = [];
+  /** Slot for the neighbor context bar (lives inside the quiz stage). */
+  let neighborSlot = null;
   let lastSetup = {
     mode: quiz.QUIZ_MODES.EN_TO_KO,
     subject: 'ALL',
@@ -194,6 +200,7 @@ export async function renderQuiz(root, ctx) {
 
     currentQ = 0;
     answered = false;
+    quizHistory = [];
     renderQuestion();
   }
 
@@ -242,8 +249,104 @@ export async function renderQuiz(root, ctx) {
       optionList.appendChild(btn);
     });
 
-    stage.append(header, bar, prompt, optionList);
+    neighborSlot = el('div', { class: 'quiz-neighbor' });
+    stage.append(header, bar, prompt, optionList, neighborSlot);
+    renderNeighbors();
     root.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------------------------------- Neighbor bar */
+
+  /**
+   * Spoiler-safe preview of the upcoming question, per mode:
+   * en-to-ko → English term · ko-to-en → Korean meaning · acronym → acronym
+   * · def-to-term → ATA chapter + subjects only (never the term).
+   */
+  function spoilerPreview(q) {
+    const meta = (q && q.meta) || {};
+    switch (session.mode) {
+      case quiz.QUIZ_MODES.KO_TO_EN:
+        return meta.koMeaning || '';
+      case quiz.QUIZ_MODES.DEF_TO_TERM: {
+        const bits = [meta.ataChapter, ...(Array.isArray(meta.subjects) ? meta.subjects : [])].filter(
+          Boolean
+        );
+        return bits.join(' · ');
+      }
+      default:
+        // en-to-ko and acronym both show the English term safely.
+        return meta.term || '';
+    }
+  }
+
+  function renderNeighbors() {
+    if (!neighborSlot || !session) return;
+
+    const last = quizHistory.length ? quizHistory[quizHistory.length - 1] : null;
+    const nextQ =
+      currentQ + 1 < session.questions.length ? session.questions[currentQ + 1] : null;
+
+    const prev = last
+      ? {
+          term: (last.q.meta && last.q.meta.term) || last.q.wordId,
+          sub: (last.q.meta && last.q.meta.koMeaning) || '',
+          badge: last.correct ? badge('정답', 'badge--success') : badge('오답', 'badge--danger'),
+          onClick: () => showWordDetail(ctx, last.q.wordId),
+        }
+      : null;
+
+    const next = nextQ
+      ? {
+          term: spoilerPreview(nextQ),
+          badge: ataBadge(nextQ.meta && nextQ.meta.ataChapter),
+          hint: answered ? '클릭해 다음 문제로' : '클릭해 건너뛰기(나중에 풀기)',
+          onClick: () => {
+            if (answered) advanceFromFeedback();
+            else deferCurrentQuestion();
+          },
+        }
+      : null;
+
+    neighborSlot.replaceChildren(
+      createNeighborBar({
+        prevLabel: '직전 문제',
+        nextLabel: '다음 문제',
+        prev,
+        next,
+        prevEmpty: '직전 문제 없음',
+        nextEmpty: '마지막 문제입니다',
+      })
+    );
+  }
+
+  /**
+   * Skips the current unanswered question by moving it to the END of
+   * session.questions. `session.answered` is keyed by position and only ever
+   * holds positions < currentQ (the user never goes back), so existing answer
+   * records stay perfectly aligned; `q.index` is renumbered afterwards.
+   */
+  function deferCurrentQuestion() {
+    const questions = session.questions;
+    if (answered || currentQ + 1 >= questions.length) return;
+    const [deferred] = questions.splice(currentQ, 1);
+    questions.push(deferred);
+    questions.forEach((item, i) => {
+      item.index = i;
+    });
+    ctx.toast('모르는 문제를 뒤로 보냈습니다 (나중에 다시 출제)', 'info');
+    answered = false;
+    renderQuestion();
+  }
+
+  /** Leaves the feedback screen: summary when done, otherwise the next question. */
+  function advanceFromFeedback() {
+    answered = false;
+    if (currentQ >= session.count - 1 || quiz.summarize(session).finished) {
+      renderSummary();
+    } else {
+      currentQ += 1;
+      renderQuestion();
+    }
   }
 
   async function choose(index) {
@@ -252,6 +355,9 @@ export async function renderQuiz(root, ctx) {
 
     const q = session.questions[currentQ];
     const result = quiz.checkAnswer(session, currentQ, index);
+
+    /* Remember it for the 직전 문제 neighbor card (정답/오답 badge). */
+    quizHistory.push({ q, correct: result.correct });
 
     /* Persist wrong answers + daily stats. */
     try {
@@ -285,15 +391,7 @@ export async function renderQuiz(root, ctx) {
       type: 'button',
       text: isLast ? '결과 보기 (Enter)' : '다음 문제 (Enter)',
     });
-    tap(nextBtn, () => {
-      answered = false;
-      if (isLast || quiz.summarize(session).finished) {
-        renderSummary();
-      } else {
-        currentQ += 1;
-        renderQuestion();
-      }
-    });
+    tap(nextBtn, () => advanceFromFeedback());
 
     const feedback = el('div', {
       class: `quiz-feedback ${result.correct ? 'quiz-feedback--correct' : 'quiz-feedback--wrong'}`,
@@ -319,6 +417,12 @@ export async function renderQuiz(root, ctx) {
 
     stage.appendChild(feedback);
     stage.appendChild(nextBtn);
+    if (neighborSlot) {
+      /* Move the neighbor strip below the feedback area and refresh it:
+         the left card now shows the question just answered (정답/오답). */
+      stage.appendChild(neighborSlot);
+      renderNeighbors();
+    }
 
     /* Full record for the explanation (koMeaning, expansion, definition, examples). */
     try {
@@ -498,6 +602,7 @@ export async function renderQuiz(root, ctx) {
 
     currentQ = 0;
     answered = false;
+    quizHistory = [];
     renderQuestion();
   }
 
