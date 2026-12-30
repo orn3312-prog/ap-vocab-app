@@ -372,6 +372,36 @@
   color: var(--violet);
 }
 
+/* SRS: studied-pool info bar (Day 1 scope note) + Day 2+ count picker */
+.srs-pool-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.srs-pool-banner {
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.srs-pool-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-inset);
+}
+.srs-pool-bar__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+.srs-pool-bar .preset-chips {
+  margin-top: 0;
+}
+
 .srs-progress {
   margin-top: var(--space-1);
 }

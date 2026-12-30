@@ -366,6 +366,214 @@ export function resolveOrCreateTodayPlan(allDays, indexEntries, srsMap, settings
 }
 
 /* --------------------------------------------------------------------------
+   Studied-pool SRS review builder (strict: studied words ONLY)
+   -------------------------------------------------------------------------- */
+
+/**
+ * Builds today's SRS review pool strictly from words the learner has
+ * ALREADY studied — never from unstudied dictionary entries.
+ *
+ * A word counts as "studied" when it appears in:
+ *  · `day.viewedWordIds`  of any accessible day (seen in flashcards), or
+ *  · `day.reviewedWordIds` of any accessible day (rated in SRS), or
+ *  · `srsMap` with a non-`new` record (rated via flashcards or an earlier
+ *    SRS session).
+ *
+ * Caps:
+ *  · Day 1 (single accessible day, dayNumber ≤ 1):
+ *      maxAllowed = min(totalStudied, dailyNewLimit, dailyReviewLimit)
+ *    — the review can never exceed the daily flashcard limit, so a Day 1
+ *      learner with 10 flashcards configured reviews at most 10 words.
+ *  · Day 2+: maxAllowed = min(totalStudied, dailyReviewLimit), plus an
+ *    interactive `countOptions` list so the learner can pick a smaller
+ *    slice of the cumulative studied pool (`selectedCount`).
+ *
+ * Ordering (SM-2 priority, studied words only):
+ *  1. `due`      — rated cards whose dueDate has arrived (most overdue first)
+ *  2. `unrated`  — studied in flashcards but not yet SRS-rated
+ *                  (most recent day first, then deck order)
+ *  3. `practice` — already rated and not yet due (earliest due first, then
+ *                  lower ease factor = harder cards first)
+ *
+ * @param {Array<object>} accessibleDays study-day records dated ≤ today
+ *   (ascending or not — sorted internally)
+ * @param {Array<object>} indexEntries compact `index.json` entries
+ * @param {Map<string,object>|object} srsMap wordId -> SRS record
+ * @param {object} [options]
+ * @param {number} [options.todayDayNumber] default: max accessible dayNumber (or 1)
+ * @param {number} [options.dailyNewLimit=20] Settings "하루 새 단어"
+ * @param {number} [options.dailyReviewLimit=200] Settings "하루 복습 카드"
+ * @param {number|null} [options.selectedCount=null] Day 2+ count picker choice
+ * @param {string} [options.subject='ALL']
+ * @param {string} [options.ataChapter='ALL']
+ * @param {number|string|Date} [options.now=Date.now()]
+ * @returns {{items: Array<{entry:object, card:object|null, bucket:string}>,
+ *   totalStudied: number, dueTotal: number, unratedTotal: number,
+ *   practiceTotal: number, maxAllowed: number, activeCount: number,
+ *   countOptions: number[], isDayOne: boolean}}
+ */
+export function buildDailySrsReviewPool(accessibleDays, indexEntries, srsMap, options = {}) {
+  const days = (Array.isArray(accessibleDays) ? accessibleDays : [])
+    .filter((day) => day && typeof day === 'object')
+    .slice()
+    .sort((a, b) => (Number(a.dayNumber) || 0) - (Number(b.dayNumber) || 0));
+  const map = mapOf(srsMap);
+  const nowMs = toMs(options.now ?? Date.now());
+
+  /* Default today's day number = the latest accessible day (≥ 1). */
+  let maxDayNumber = 1;
+  for (const day of days) {
+    maxDayNumber = Math.max(maxDayNumber, Math.trunc(Number(day.dayNumber)) || 0);
+  }
+  const todayDayNumber = Math.max(
+    1,
+    Math.trunc(Number(options.todayDayNumber ?? maxDayNumber)) || 1
+  );
+
+  const newCap = Math.max(0, Math.trunc(Number(options.dailyNewLimit ?? 20)) || 0);
+  const reviewCap = Math.max(0, Math.trunc(Number(options.dailyReviewLimit ?? 200)) || 0);
+
+  const subject =
+    options.subject && options.subject !== 'ALL' ? String(options.subject) : null;
+  const ataChapter =
+    options.ataChapter && options.ataChapter !== 'ALL' ? String(options.ataChapter) : null;
+
+  /* --- Step A — strictly studied word ids --------------------------------- */
+
+  const entryMap = new Map();
+  for (const entry of entriesOf(indexEntries)) entryMap.set(String(entry.i), entry);
+
+  /** wordId -> { dayNumber, deckPos } of the most recent day it was seen on. */
+  const lastSeen = new Map();
+  for (const day of days) {
+    const dayNumber = Math.trunc(Number(day.dayNumber)) || 1;
+    const deckIds = (Array.isArray(day.flashcardWordIds) ? day.flashcardWordIds : []).map(String);
+    const viewedIds = Array.isArray(day.viewedWordIds) ? day.viewedWordIds.map(String) : [];
+    const reviewedIds = Array.isArray(day.reviewedWordIds)
+      ? day.reviewedWordIds.map(String)
+      : [];
+    const deckPosOf = (id) => {
+      const deckIdx = deckIds.indexOf(id);
+      if (deckIdx >= 0) return deckIdx;
+      const viewedIdx = viewedIds.indexOf(id);
+      if (viewedIdx >= 0) return viewedIdx;
+      return Number.MAX_SAFE_INTEGER;
+    };
+    for (const id of [...viewedIds, ...reviewedIds]) {
+      if (!id) continue;
+      const prev = lastSeen.get(id);
+      if (!prev || dayNumber >= prev.dayNumber) {
+        lastSeen.set(id, { dayNumber, deckPos: deckPosOf(id) });
+      }
+    }
+  }
+
+  /* Words already rated (subject flashcards or an earlier SRS session). */
+  for (const [wordId, record] of map) {
+    if (!record || !record.state || record.state === 'new') continue;
+    const id = wordId === null || wordId === undefined ? '' : String(wordId);
+    if (!id) continue;
+    if (!lastSeen.has(id)) {
+      lastSeen.set(id, { dayNumber: 0, deckPos: Number.MAX_SAFE_INTEGER });
+    }
+  }
+
+  /* Resolve against the index (unknown ids are ignored) + scope filters. */
+  const studiedEntries = [];
+  for (const id of lastSeen.keys()) {
+    const entry = entryMap.get(id);
+    if (!entry) continue;
+    if (subject && !(Array.isArray(entry.s) ? entry.s : []).includes(subject)) continue;
+    if (ataChapter && (entry.a || '') !== ataChapter) continue;
+    studiedEntries.push(entry);
+  }
+
+  /* --- Step B — caps & dynamic count options ------------------------------- */
+
+  const totalStudied = studiedEntries.length;
+  const isDayOne = days.length <= 1 && todayDayNumber <= 1;
+
+  const maxAllowed = isDayOne
+    ? Math.min(totalStudied, newCap, reviewCap)
+    : Math.min(totalStudied, reviewCap);
+
+  let countOptions;
+  if (!isDayOne && totalStudied > 0) {
+    const set = new Set();
+    for (const value of [10, 20, 30, 50, 100]) {
+      if (value < totalStudied) set.add(value);
+    }
+    set.add(totalStudied);
+    if (reviewCap > 0 && reviewCap < totalStudied) set.add(reviewCap);
+    countOptions = [...set].sort((a, b) => a - b);
+  } else {
+    countOptions = maxAllowed > 0 ? [maxAllowed] : [];
+  }
+
+  let activeCount;
+  if (!isDayOne && options.selectedCount != null && Number(options.selectedCount) > 0) {
+    activeCount = Math.min(Math.trunc(Number(options.selectedCount)), totalStudied);
+  } else {
+    activeCount = maxAllowed;
+  }
+
+  /* --- Step C — SM-2 priority ordering (studied entries only) -------------- */
+
+  const tierDue = [];
+  const tierUnrated = [];
+  const tierPractice = [];
+
+  for (const entry of studiedEntries) {
+    const rec = map.get(entry.i) || null;
+    const seen = lastSeen.get(String(entry.i)) || { dayNumber: 0, deckPos: 0 };
+    const dueMs = rec && rec.dueDate ? Date.parse(rec.dueDate) : NaN;
+
+    if (rec && rec.state !== 'new') {
+      if (rec.dueDate && !Number.isNaN(dueMs) && dueMs <= nowMs) {
+        tierDue.push({ entry, card: rec, bucket: 'due', dueMs });
+      } else {
+        tierPractice.push({ entry, card: rec, bucket: 'practice', dueMs });
+      }
+    } else {
+      tierUnrated.push({ entry, card: rec || null, bucket: 'unrated', seen });
+    }
+  }
+
+  /* Tier 1: most overdue first. */
+  tierDue.sort((a, b) => a.dueMs - b.dueMs);
+  /* Tier 2: most recently studied day first, then deck order. */
+  tierUnrated.sort((a, b) => {
+    if (b.seen.dayNumber !== a.seen.dayNumber) return b.seen.dayNumber - a.seen.dayNumber;
+    return a.seen.deckPos - b.seen.deckPos;
+  });
+  /* Tier 3: earliest due first, then harder (lower ease) cards first. */
+  tierPractice.sort((a, b) => {
+    const dueA = Number.isNaN(a.dueMs) ? Number.POSITIVE_INFINITY : a.dueMs;
+    const dueB = Number.isNaN(b.dueMs) ? Number.POSITIVE_INFINITY : b.dueMs;
+    if (dueA !== dueB) return dueA - dueB;
+    const efA = Number.isFinite(+a.card.easeFactor) ? +a.card.easeFactor : 2.5;
+    const efB = Number.isFinite(+b.card.easeFactor) ? +b.card.easeFactor : 2.5;
+    return efA - efB;
+  });
+
+  const items = [...tierDue, ...tierUnrated, ...tierPractice]
+    .slice(0, activeCount)
+    .map((item) => ({ entry: item.entry, card: item.card, bucket: item.bucket }));
+
+  return {
+    items,
+    totalStudied,
+    dueTotal: tierDue.length,
+    unratedTotal: tierUnrated.length,
+    practiceTotal: tierPractice.length,
+    maxAllowed,
+    activeCount,
+    countOptions,
+    isDayOne,
+  };
+}
+
+/* --------------------------------------------------------------------------
    Apply settings changes to today's plan immediately
    -------------------------------------------------------------------------- */
 

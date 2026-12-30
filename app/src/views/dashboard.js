@@ -232,6 +232,31 @@ export async function renderDashboard(root, ctx) {
   root.appendChild(recentPills);
 
   /* --- 2. Secondary quick actions (SRS / Quiz) --------------------------------- */
+  /* SRS subtitle — the same STRICT studied pool the SRS view will open, so
+     Home never promises cards that SRS refuses to show. */
+  const srsPool = dailyPlan.buildDailySrsReviewPool(
+    accessiblePlanDays,
+    loader.getIndexEntries(),
+    srsMap,
+    {
+      todayDayNumber: todayPlan.dayNumber,
+      dailyNewLimit: planSettings.dailyNewLimit ?? 20,
+      dailyReviewLimit: planSettings.dailyReviewLimit ?? 200,
+      subject: 'ALL',
+      ataChapter: 'ALL',
+    }
+  );
+  let srsMeta = '플래시카드 학습 후 복습';
+  let srsHot = false;
+  if (srsPool.totalStudied > 0) {
+    if (srsPool.dueTotal > 0) {
+      srsMeta = `복습 대기 ${fmt(srsPool.dueTotal)}개 · 최대 ${fmt(srsPool.activeCount)}개`;
+      srsHot = true;
+    } else {
+      srsMeta = `오늘 복습 ${fmt(srsPool.activeCount)}개 준비`;
+    }
+  }
+
   const quickRow = el('div', { class: 'home-quick' }, [
     el('button', {
       class: 'home-quick-card',
@@ -241,8 +266,8 @@ export async function renderDashboard(root, ctx) {
       el('span', { class: 'home-quick-card__icon', text: '⏰', 'aria-hidden': 'true' }),
       el('span', { class: 'home-quick-card__title', text: 'SRS 복습' }),
       el('span', {
-        class: `home-quick-card__meta${summary.due > 0 ? ' is-hot' : ''}`,
-        text: summary.due > 0 ? `복습 대기 ${fmt(summary.due)}개` : '복습 시작',
+        class: `home-quick-card__meta${srsHot ? ' is-hot' : ''}`,
+        text: srsMeta,
       }),
     ]),
     el('button', {

@@ -253,7 +253,7 @@ export async function renderSettings(root, ctx) {
         el('div', { class: 'field' }, [
           el('label', { for: 'set-review-limit', text: '하루 복습 카드 (SRS 복습 한도)' }),
           reviewLimit,
-          presetChips(reviewLimit, [30, 50, 100, 200]),
+          presetChips(reviewLimit, [10, 20, 30, 50, 100]),
         ]),
         el('div', { class: 'field' }, [
           el('label', { for: 'set-plan-mode', text: '플래시카드 출제 방식' }),
