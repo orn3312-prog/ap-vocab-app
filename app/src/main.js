@@ -515,6 +515,10 @@ async function boot() {
       await refreshSrsBadge();
       router.refresh();
     },
+    /* The drawer's live day summary ("Day 1 · 2/10"). Views call this right
+       after data changes (e.g. the settings save applying a new daily goal)
+       so the sidebar updates immediately without waiting for a route change. */
+    refreshDrawerSummary,
   };
 
   const router = createRouter({
