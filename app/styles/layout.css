@@ -1,6 +1,7 @@
 /* ==========================================================================
    A&P Vocab — App Shell Layout
-   Mobile (<768px): sticky header + bottom navigation bar.
+   Mobile (<768px): sticky header + left slide-out drawer (no bottom bar —
+   Option A keeps the full viewport height for small phones).
    Tablet/Desktop (>=768px): left sidebar + content column.
    ========================================================================== */
 
@@ -27,6 +28,9 @@
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
+  /* Grid item: suppress the automatic minimum size so the nowrap header
+     subtitle chain can never inflate the 1fr column on narrow screens. */
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -182,10 +186,139 @@
 }
 
 /* --------------------------------------------------------------------------
-   Sidebar (tablet / desktop)
-   -------------------------------------------------------------------------- */
+    Hamburger menu button (mobile only — hidden >= 768px)
+    -------------------------------------------------------------------------- */
+.app-header__menu {
+  display: inline-grid;
+  flex: 0 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+    Sidebar — mobile (<768px): left slide-out drawer.
+    Desktop (>=768px): the static grid sidebar defined further down.
+    -------------------------------------------------------------------------- */
 .app-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(290px, 82vw);
+  z-index: 400;
+  transform: translateX(-100%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-3) var(--space-6);
+  background: var(--surface-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--surface-sidebar-text);
+  box-shadow: var(--shadow-lg);
+}
+.app-sidebar.is-open {
+  transform: translateX(0);
+}
+
+/* Body scroll is locked while the drawer is open (set from main.js). */
+body.drawer-open {
+  overflow: hidden;
+}
+
+/* Dark backdrop behind the open drawer — fades in, tap to close. */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 390;
+  background: rgba(2, 6, 23, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-out);
+}
+.drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.drawer-backdrop[hidden] {
   display: none;
+}
+
+/* Drawer top header (mobile only): app title + live day summary + close btn. */
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-1);
+}
+.drawer-header__titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.drawer-header__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.drawer-header__sub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-header__close {
+  flex: 0 0 auto;
+}
+
+/* "과목 바로가기" quick subject shortcuts (drawer + desktop sidebar). */
+.sidebar__shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sidebar__shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.sidebar__shortcut {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.sidebar__shortcut:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.sidebar__shortcut-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sidebar__shortcut-dot--airframe {
+  background: var(--violet, #8b5cf6);
+}
+.sidebar__shortcut-dot--powerplant {
+  background: var(--amber, #f59e0b);
 }
 
 @media (min-width: 768px) {
@@ -199,23 +332,25 @@
 
   .app-sidebar {
     grid-area: sidebar;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
     position: sticky;
     top: var(--header-height);
     align-self: start;
+    width: auto;
     height: calc(100dvh - var(--header-height));
     height: calc(100vh - var(--header-height));
-    overflow-y: auto;
+    transform: none;
+    transition: none;
+    z-index: auto;
     padding: var(--space-4) var(--space-3) var(--space-6);
-    background: var(--surface-sidebar);
     border-right: 1px solid var(--border-subtle);
-    color: var(--surface-sidebar-text);
+    box-shadow: none;
   }
 
-  .app-bottomnav {
-    display: none;
+  /* The drawer chrome never shows on desktop. */
+  .app-header__menu,
+  .drawer-header,
+  .drawer-backdrop {
+    display: none !important;
   }
 }
 
@@ -309,61 +444,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   Bottom navigation (mobile)
-   -------------------------------------------------------------------------- */
-.app-bottomnav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--z-nav);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  align-items: stretch;
-  height: calc(var(--bottomnav-height) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--surface-nav);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
-  backdrop-filter: saturate(180%) blur(14px);
-  border-top: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-nav);
-}
-
-.app-bottomnav .nav-item {
-  flex-direction: column;
-  gap: 2px;
-  justify-content: center;
-  padding: 0.35rem 0.15rem;
-  border-radius: 0;
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-}
-.app-bottomnav .nav-item::before {
-  display: none;
-}
-.app-bottomnav .nav-item.is-active {
-  background: transparent;
-  color: var(--accent);
-}
-.app-bottomnav .nav-item.is-active .nav-item__icon {
-  transform: translateY(-1px);
-}
-.app-bottomnav .nav-item__badge {
-  position: absolute;
-  top: 4px;
-  right: calc(50% - 22px);
-  margin: 0;
-}
-
-/* --------------------------------------------------------------------------
-   Main content
-   -------------------------------------------------------------------------- */
+    Main content
+    -------------------------------------------------------------------------- */
 .app-main {
   grid-area: main;
   min-width: 0;
   padding: var(--space-4) var(--space-4)
-    calc(var(--bottomnav-height) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+    calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -529,22 +616,13 @@
    -------------------------------------------------------------------------- */
 @media print {
   .app-sidebar,
-  .app-bottomnav,
+  .app-header__menu,
   .app-header__actions,
+  .drawer-backdrop,
   .toast-region {
     display: none !important;
   }
   .app-main {
     padding: 0;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   The bottom bar only exists on small screens. This rule must come last so it
-   wins over the base `.app-bottomnav { display: grid }` declaration above.
-   -------------------------------------------------------------------------- */
-@media (min-width: 768px) {
-  .app-bottomnav {
-    display: none;
   }
 }

@@ -2,10 +2,11 @@
    A&P Vocab — Hash Router
    ---------------------------------------------------------------------------
    Routes
-     #/dashboard  대시보드
+     #/dashboard  홈 (clean hero home)
      #/flashcards 플래시카드
      #/srs        SRS 복습
      #/quiz       퀴즈
+     #/chapters   ATA 챕터 (과목별 진행률 + 47개 챕터)
      #/search     검색·사전
      #/settings   설정·백업
 
@@ -20,6 +21,8 @@ const ICONS = {
     '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 5V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-1"/></svg>',
   srs: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>',
   quiz: '<svg viewBox="0 0 24 24"><path d="M9.1 9a3 3 0 1 1 4.2 2.7c-.8.4-1.3 1.2-1.3 2.1v.4"/><path d="M12 18h.01"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>',
+  chapters:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
   search:
     '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   settings:
@@ -31,9 +34,9 @@ export const ROUTES = Object.freeze([
   {
     id: 'dashboard',
     hash: '#/dashboard',
-    ko: '대시보드',
-    en: 'Dashboard',
-    title: '대시보드',
+    ko: '홈',
+    en: 'Home',
+    title: '홈',
     icon: ICONS.dashboard,
     order: 1,
   },
@@ -66,13 +69,22 @@ export const ROUTES = Object.freeze([
     order: 4,
   },
   {
+    id: 'chapters',
+    hash: '#/chapters',
+    ko: 'ATA 챕터',
+    en: 'ATA Chapters',
+    title: 'ATA 챕터',
+    icon: ICONS.chapters,
+    order: 5,
+  },
+  {
     id: 'search',
     hash: '#/search',
     ko: '검색',
     en: 'Search',
     title: '검색 · 사전',
     icon: ICONS.search,
-    order: 5,
+    order: 6,
   },
   {
     id: 'settings',
@@ -81,7 +93,7 @@ export const ROUTES = Object.freeze([
     en: 'Settings',
     title: '설정 · 백업',
     icon: ICONS.settings,
-    order: 6,
+    order: 7,
   },
 ]);
 
@@ -218,7 +230,7 @@ export function createRouter(options = {}) {
     a.dataset.route = route.id;
     a.innerHTML =
       `<span class="nav-item__icon" aria-hidden="true">${route.icon}</span>` +
-      `<span class="nav-item__label">${route.ko}</span>` +
+      `<span class="nav-item__label">${route.title || route.ko}</span>` +
       (route.badge ? '<span class="nav-item__badge u-hidden" data-badge></span>' : '');
     a.setAttribute('aria-label', `${route.ko} (${route.en})`);
     return a;
@@ -226,9 +238,13 @@ export function createRouter(options = {}) {
 
   function renderNav() {
     if (sidebarNav) {
-      const existingFooter = sidebarNav.querySelector('.sidebar__footer');
+      /* Nav items slot in above the shortcut section / footer when present,
+         so the drawer's "과목 바로가기" section always stays below the routes. */
+      const anchor =
+        sidebarNav.querySelector('.sidebar__shortcuts') ||
+        sidebarNav.querySelector('.sidebar__footer') ||
+        null;
       sidebarNav.querySelectorAll('.nav-item').forEach((el) => el.remove());
-      const anchor = existingFooter || null;
       for (const route of ROUTES) {
         if (anchor) sidebarNav.insertBefore(navItem(route), anchor);
         else sidebarNav.appendChild(navItem(route));

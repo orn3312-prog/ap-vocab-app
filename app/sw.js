@@ -12,7 +12,7 @@
    Progress is reported back with { type: 'PRECACHE_PROGRESS', ... }
    ========================================================================== */
 
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const SHELL_CACHE = `ap-vocab-shell-v${VERSION}`;
 const DATA_CACHE = `ap-vocab-data-v${VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -40,6 +40,7 @@ const SHELL_ASSETS = [
   './src/views/flashcards.js',
   './src/views/srs.js',
   './src/views/quiz.js',
+  './src/views/chapters.js',
   './src/views/search.js',
   './src/views/settings.js',
   './icons/favicon.svg',
