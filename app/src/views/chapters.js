@@ -1,15 +1,20 @@
 /* ==========================================================================
-   A&P Vocab — ATA Chapters View (#/chapters)
+   A&P Vocab — ATA Chapters View (#/chapters) + Subject Hubs
    ---------------------------------------------------------------------------
-   Dedicated home for the subject progress breakdown (General / Airframe /
-   Powerplant) and all 47 ATA chapter cards — moved off the Home screen in the
-   UX redesign. Subject chips + chapter search filter the grid; clicking a
-   chapter card opens #/search?ata=ATA%20XX (chapter quick-study banner with
-   Flashcards / SRS / Quiz shortcuts).
+   Two clearly separated experiences share this route:
+
+   · `#/chapters` — ONLY the 47 ATA chapter cards (no subject summary block).
+     A quick chapter search filters the grid; clicking a chapter card opens
+     #/search?ata=ATA%20XX (chapter quick-study banner).
+   · `#/chapters?subject=General|Airframe|Powerplant` — a dedicated Subject
+     Hub containing ONLY the content, ATA chapters and words of that exact
+     subject: a single-subject progress + quick-study card and a 2-tab
+     switcher (ATA 챕터 / 단어 목록), each strictly scoped to the subject.
    ========================================================================== */
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
+import { createSearchEngine } from '../engine/search.js';
 import { consumeRoutePreset } from '../router.js';
 import {
   el,
@@ -18,24 +23,49 @@ import {
   dataBanner,
   emptyState,
   badge,
+  ataBadge,
+  typeBadge,
+  tierBadge,
   SUBJECT_LABELS,
+  showWordDetail,
 } from './shared.js';
 
 const SUBJECT_ORDER = ['General', 'Airframe', 'Powerplant'];
 
+/* Fallbacks when taxonomy.json carries no handbook for a subject. */
+const FALLBACK_HANDBOOK = Object.freeze({
+  General: 'FAA-H-8083-30B',
+  Airframe: 'FAA-H-8083-31B',
+  Powerplant: 'FAA-H-8083-32B',
+});
+
+const WORD_PAGE_SIZE = 50;
+
+/* The search engine is expensive to build (~10k rows); keep one per index
+   reference (same pattern as views/search.js) and build it lazily so the
+   Subject Hub paints its chapters tab instantly. */
+let cachedEngine = null;
+let cachedIndexRef = null;
+
+function getEngine() {
+  const entries = loader.getIndexEntries();
+  if (cachedEngine && cachedIndexRef === entries) return cachedEngine;
+  cachedEngine = createSearchEngine(entries);
+  cachedIndexRef = entries;
+  return cachedEngine;
+}
+
 export async function renderChapters(root, ctx) {
-  /* Optional preset from the drawer shortcuts (`#/chapters?subject=Airframe`). */
+  /* Preset from the drawer shortcuts (`#/chapters?subject=Airframe`) or a
+     deep link — the hash query survives navigation AND page reloads. */
   const preset = consumeRoutePreset(ctx, 'chapters');
-
-  root.appendChild(
-    head('ATA 챕터 · 과목별 학습', '원하는 과목이나 ATA 챕터를 눌러 해당 단어만 집중 학습하세요.')
-  );
-
-  const banner = dataBanner(ctx);
-  if (banner) root.appendChild(banner);
+  const subject =
+    preset && SUBJECT_ORDER.includes(preset.subject) ? preset.subject : null;
 
   const state = loader.getState();
   if (!state.available) {
+    const banner = dataBanner(ctx);
+    if (banner) root.appendChild(banner);
     if (state.status !== loader.STATUS.LOADING && state.status !== loader.STATUS.IDLE) {
       root.appendChild(
         emptyState('📂', '표시할 챕터 데이터가 없습니다.', '데이터가 병합되면 ATA 챕터가 채워집니다.')
@@ -44,6 +74,20 @@ export async function renderChapters(root, ctx) {
     return;
   }
 
+  if (subject) await renderSubjectHub(root, ctx, subject);
+  else renderAtaChapters(root, ctx);
+}
+
+/* --------------------------------------------------------------------------
+   `#/chapters` — ALL 47 ATA chapters, nothing else
+   -------------------------------------------------------------------------- */
+
+async function renderAtaChapters(root, ctx) {
+  root.appendChild(
+    head('ATA 챕터', '원하는 ATA 챕터를 눌러 해당 챕터 단어만 집중 학습하세요.')
+  );
+
+  const state = loader.getState();
   const chapters = loader.getTaxonomy().chapters || [];
   const totalsByAta = state.stats?.byAta || {};
   const entries = loader.getIndexEntries();
@@ -62,93 +106,10 @@ export async function renderChapters(root, ctx) {
     if (code) studiedByAta[code] = (studiedByAta[code] || 0) + 1;
   }
 
-  /* --- Subject progress summary card (moved from Home) ----------------------- */
-  const studiedBySubject = {};
-  for (const entry of entries) {
-    if (!srsMap.has(entry.i)) continue;
-    const subjects = Array.isArray(entry.s) ? entry.s : [];
-    for (const s of subjects) studiedBySubject[s] = (studiedBySubject[s] || 0) + 1;
-  }
-  const totalsBySubject = state.stats?.bySubject || {};
-
-  const subjectRows = el('div', { class: 'subject-rows' });
-  for (const subject of SUBJECT_ORDER) {
-    const subjectTotal = totalsBySubject[subject] || 0;
-    if (subjectTotal === 0 && !studiedBySubject[subject]) continue;
-    const studied = studiedBySubject[subject] || 0;
-    const percent = subjectTotal > 0 ? Math.round((studied / subjectTotal) * 100) : 0;
-
-    subjectRows.appendChild(
-      el('div', { class: 'subject-row' }, [
-        el('div', { class: 'subject-row__head' }, [
-          el('span', { class: 'subject-row__name', text: `${SUBJECT_LABELS[subject]} (${subject})` }),
-          el('span', { class: 'u-subtle', text: `${fmt(studied)} / ${fmt(subjectTotal)} · ${percent}%` }),
-        ]),
-        el('div', { class: 'progress' }, [
-          el('div', { class: 'progress__bar', style: `width:${percent}%` }),
-        ]),
-        el('div', { class: 'u-row subject-row__actions' }, [
-          el('button', {
-            class: 'btn btn--sm',
-            type: 'button',
-            text: '플래시카드',
-            onclick: () => ctx.router.navigate('flashcards', { preset: { subject } }),
-          }),
-          el('button', {
-            class: 'btn btn--sm btn--ghost',
-            type: 'button',
-            text: '검색',
-            onclick: () => ctx.router.navigate('search', { preset: { subject } }),
-          }),
-        ]),
-      ])
-    );
-  }
-
-  root.appendChild(
-    el('div', { class: 'card' }, [
-      el('div', { class: 'card__head' }, [
-        el('span', { class: 'card__title', text: '과목별 진행' }),
-        el('span', { class: 'u-subtle', text: '학습한 단어 수 / 전체' }),
-      ]),
-      el('div', { class: 'card__body' }, [
-        subjectRows.children.length
-          ? subjectRows
-          : el('div', { class: 'u-subtle', text: '아직 학습 기록이 없습니다.' }),
-      ]),
-    ])
-  );
-
-  /* --- Filter bar: subject chips + chapter search ------------------------------ */
-  let activeSubject =
-    preset && preset.subject && SUBJECT_ORDER.includes(preset.subject)
-      ? preset.subject
-      : 'ALL';
+  /* --- Quick chapter search -------------------------------------------------- */
   let query = '';
-
   const chapterGrid = el('div', { class: 'ata-chapter-grid' });
   const gridCount = el('span', { class: 'u-subtle', text: '' });
-
-  const chips = el('div', { class: 'chips chapters-chips' });
-  const chipButtons = new Map();
-  const chipDefs = [
-    { value: 'ALL', label: `전체 (${chapters.length})` },
-    ...SUBJECT_ORDER.map((s) => ({ value: s, label: SUBJECT_LABELS[s] || s })),
-  ];
-  for (const def of chipDefs) {
-    const btn = el('button', {
-      class: `chip-btn ${activeSubject === def.value ? 'is-active' : ''}`,
-      type: 'button',
-      text: def.label,
-      onclick: () => {
-        activeSubject = def.value;
-        for (const [s, b] of chipButtons) b.classList.toggle('is-active', s === def.value);
-        renderGrid();
-      },
-    });
-    chipButtons.set(def.value, btn);
-    chips.appendChild(btn);
-  }
 
   const searchInput = el('input', {
     class: 'input chapters-search',
@@ -161,20 +122,9 @@ export async function renderChapters(root, ctx) {
     renderGrid();
   });
 
-  root.appendChild(
-    el('div', { class: 'chapters-filter' }, [chips, searchInput])
-  );
+  root.appendChild(el('div', { class: 'chapters-filter' }, [searchInput]));
 
-  /* --- Chapter grid ------------------------------------------------------------- */
-  function chapterMatchesSubject(chapter, subject) {
-    if (subject === 'ALL') return true;
-    /* primarySubject is the taxonomy's canonical subject for the chapter; some
-       chapters also carry words from other subjects, so fall back to the word
-       index when the taxonomy field is missing. */
-    if (chapter.primarySubject) return chapter.primarySubject === subject;
-    return entries.some((entry) => entry.a === chapter.code && (entry.s || []).includes(subject));
-  }
-
+  /* --- Chapter grid ---------------------------------------------------------- */
   function chapterMatchesQuery(chapter, q) {
     if (!q) return true;
     const needle = q.trim().toLowerCase();
@@ -191,7 +141,6 @@ export async function renderChapters(root, ctx) {
 
   function renderGrid() {
     const visible = chapters
-      .filter((c) => chapterMatchesSubject(c, activeSubject))
       .filter((c) => chapterMatchesQuery(c, query))
       .sort((a, b) => String(a.code).localeCompare(String(b.code), 'en', { numeric: true }));
 
@@ -201,7 +150,7 @@ export async function renderChapters(root, ctx) {
 
     if (!visible.length) {
       chapterGrid.replaceChildren(
-        emptyState('🔍', '일치하는 챕터가 없습니다.', '다른 키워드나 과목을 시도해 보세요.')
+        emptyState('🔍', '일치하는 챕터가 없습니다.', '다른 키워드를 시도해 보세요.')
       );
       return;
     }
@@ -254,4 +203,299 @@ export async function renderChapters(root, ctx) {
   );
 
   renderGrid();
+}
+
+/* --------------------------------------------------------------------------
+   `#/chapters?subject=X` — dedicated Subject Hub (single-subject only)
+   --------------------------------------------------------------------------
+   Every number on this page is computed from `subjectEntries` — entries that
+   carry this exact subject tag — so zero data from the other two subjects can
+   leak into the view.
+   -------------------------------------------------------------------------- */
+
+async function renderSubjectHub(root, ctx, subject) {
+  const ko = SUBJECT_LABELS[subject] || subject;
+  const taxonomy = loader.getTaxonomy();
+  const meta = (taxonomy.subjects || []).find((s) => s && s.id === subject) || {};
+  const title = meta.koName || `${ko} (${subject})`;
+  const handbook = meta.handbook || FALLBACK_HANDBOOK[subject] || '';
+
+  const entries = loader.getIndexEntries();
+  const chapters = taxonomy.chapters || [];
+
+  /* Strict subject scoping. */
+  const subjectEntries = entries.filter(
+    (e) => Array.isArray(e.s) && e.s.includes(subject)
+  );
+  const subjectTotal = subjectEntries.length;
+
+  /* Studied counts (SRS) for this subject only — overall and per ATA chapter. */
+  let srsMap = new Map();
+  try {
+    srsMap = await store.getAllSrs();
+  } catch (_) {
+    srsMap = new Map();
+  }
+  let studiedTotal = 0;
+  const totalByAta = {};
+  const studiedByAta = {};
+  for (const entry of subjectEntries) {
+    const studied = srsMap.has(entry.i);
+    if (studied) studiedTotal++;
+    const code = entry.a || '';
+    if (!code) continue;
+    totalByAta[code] = (totalByAta[code] || 0) + 1;
+    if (studied) studiedByAta[code] = (studiedByAta[code] || 0) + 1;
+  }
+
+  /* Only ATA chapters that actually contain words of THIS subject. */
+  const subjectChapters = chapters
+    .filter((c) => (totalByAta[c.code] || 0) > 0)
+    .sort((a, b) => String(a.code).localeCompare(String(b.code), 'en', { numeric: true }));
+
+  root.appendChild(head(title, `${handbook} · ${fmt(subjectTotal)}단어`));
+
+  /* --- Single-subject progress + quick study -------------------------------- */
+  const percent = subjectTotal > 0 ? Math.round((studiedTotal / subjectTotal) * 100) : 0;
+
+  const launchBtn = (emoji, label, routeId) =>
+    el('button', {
+      class: 'btn btn--sm subject-progress-card__btn',
+      type: 'button',
+      text: `${emoji} ${label}`,
+      onclick: () => ctx.router.navigate(routeId, { preset: { subject } }),
+    });
+
+  root.appendChild(
+    el('div', { class: 'card subject-progress-card' }, [
+      el('div', { class: 'card__head' }, [
+        el('span', { class: 'card__title', text: `${ko} 학습 진행` }),
+        el('span', {
+          class: 'u-subtle',
+          text: `학습 ${fmt(studiedTotal)} / ${fmt(subjectTotal)} · ${percent}%`,
+        }),
+      ]),
+      el('div', { class: 'card__body u-stack' }, [
+        el('div', { class: 'progress' }, [
+          el('div', { class: 'progress__bar', style: `width:${percent}%` }),
+        ]),
+        el('div', { class: 'u-row subject-progress-card__actions' }, [
+          launchBtn('🃏', `${ko} 플래시카드`, 'flashcards'),
+          launchBtn('⏰', `${ko} SRS 복습`, 'srs'),
+          launchBtn('❓', `${ko} 퀴즈`, 'quiz'),
+        ]),
+      ]),
+    ])
+  );
+
+  /* --- 2-tab switcher: ATA 챕터 | 단어 목록 ---------------------------------- */
+  let activeTab = 'chapters';
+  const tabButtons = new Map();
+
+  const chaptersPanel = el('div', { class: 'subject-tab-panel', role: 'tabpanel' });
+  const wordsPanel = el('div', { class: 'subject-tab-panel u-hidden', role: 'tabpanel' });
+
+  function setTab(id) {
+    if (activeTab === id) return;
+    activeTab = id;
+    for (const [tabId, btn] of tabButtons) {
+      const on = tabId === id;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    }
+    chaptersPanel.classList.toggle('u-hidden', id !== 'chapters');
+    wordsPanel.classList.toggle('u-hidden', id !== 'words');
+    if (id === 'words') renderWordsTab();
+  }
+
+  function makeTab(id, label) {
+    const btn = el('button', {
+      class: `subject-tab ${activeTab === id ? 'is-active' : ''}`,
+      type: 'button',
+      role: 'tab',
+      text: label,
+      'aria-selected': String(activeTab === id),
+      onclick: () => setTab(id),
+    });
+    tabButtons.set(id, btn);
+    return btn;
+  }
+
+  root.appendChild(
+    el('div', { class: 'subject-tabs', role: 'tablist', 'aria-label': `${ko} 콘텐츠` }, [
+      makeTab('chapters', `📂 ${ko} ATA 챕터 (${subjectChapters.length}개)`),
+      makeTab('words', `📖 ${ko} 단어 (${fmt(subjectTotal)}개)`),
+    ])
+  );
+  root.appendChild(chaptersPanel);
+  root.appendChild(wordsPanel);
+
+  /* --- Tab 1: this subject's ATA chapters (exact subject counts) ------------- */
+  const chapterGrid = el('div', { class: 'ata-chapter-grid' });
+  chaptersPanel.appendChild(
+    el('div', { class: 'card chapters-card' }, [
+      el('div', { class: 'card__head' }, [
+        el('span', { class: 'card__title', text: `${ko} ATA 챕터 ${subjectChapters.length}개` }),
+        el('span', { class: 'u-subtle', text: `총 ${fmt(subjectTotal)}단어` }),
+      ]),
+      el('div', { class: 'card__body' }, [chapterGrid]),
+    ])
+  );
+
+  chapterGrid.replaceChildren(
+    ...subjectChapters.map((chapter) => {
+      const code = chapter.code;
+      const total = totalByAta[code] || 0;
+      const studied = studiedByAta[code] || 0;
+      const pct = total > 0 ? Math.round((studied / total) * 100) : 0;
+
+      return el('button', {
+        class: 'ata-chapter-card',
+        type: 'button',
+        title: `${code} ${chapter.nameEn || ''}`.trim(),
+        'aria-label': `${code} ${chapter.nameKo || chapter.nameEn || ''} — ${ko} 단어 학습 ${studied} / ${total}, 클릭하면 해당 단어 검색`,
+        onclick: () =>
+          ctx.router.navigate('search', { preset: { subject, ataChapter: code } }),
+      }, [
+        el('div', { class: 'ata-chapter-card__top' }, [
+          el('span', { class: 'ata-chapter-card__code u-mono', text: code }),
+          badge(`${fmt(total)}단어`, 'badge--outline'),
+        ]),
+        el('span', { class: 'ata-chapter-card__name', text: chapter.nameKo || chapter.nameEn || '' }),
+        chapter.nameKo && chapter.nameEn
+          ? el('span', { class: 'ata-chapter-card__name-en u-subtle', text: chapter.nameEn })
+          : null,
+        el('div', { class: 'ata-chapter-card__meta' }, [
+          el('span', { text: `학습 ${fmt(studied)} / ${fmt(total)}` }),
+          el('span', { class: 'ata-chapter-card__pct', text: total > 0 ? `${pct}%` : '' }),
+        ]),
+        el('div', { class: 'progress progress--slim' }, [
+          el('div', { class: 'progress__bar', style: `width:${pct}%` }),
+        ]),
+      ]);
+    })
+  );
+
+  /* --- Tab 2: inline word list strictly scoped to this subject ---------------
+     Built lazily — the engine takes a few ms over 10k entries and the
+     chapters tab is the default. */
+  let wordsBuilt = false;
+
+  function renderWordsTab() {
+    if (wordsBuilt) return;
+    wordsBuilt = true;
+
+    const engine = getEngine();
+    let query = '';
+    let offset = 0;
+    let rows = [];
+    let debounceTimer = null;
+
+    const info = el('span', { class: 'u-subtle search-info', text: '' });
+
+    const input = el('input', {
+      class: 'input search-input subject-words__input',
+      type: 'search',
+      placeholder: `${ko} 단어 검색 — 예: Hydraulic, 유압`,
+      'aria-label': `${ko} 단어 검색`,
+    });
+    const clearBtn = el('button', {
+      class: 'btn btn--ghost btn--icon search-clear',
+      type: 'button',
+      'aria-label': '검색어 지우기',
+      html: '&#10005;',
+      onclick: () => {
+        input.value = '';
+        query = '';
+        runSearch({ reset: true });
+        input.focus();
+      },
+    });
+
+    const listWrap = el('div', { class: 'search-results' });
+    const moreWrap = el('div', { class: 'u-center search-more' });
+
+    input.addEventListener('input', () => {
+      query = input.value;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runSearch({ reset: true }), 140);
+    });
+
+    function renderWordRow(entry, index) {
+      return el('button', {
+        class: 'search-row',
+        type: 'button',
+        onclick: () =>
+          showWordDetail(ctx, entry.i, {
+            /* Hand the modal the visible list so ←/→ can walk it. */
+            entries: rows.map((r) => r.entry),
+            index,
+          }),
+      }, [
+        el('div', { class: 'search-row__main' }, [
+          el('span', { class: 'search-row__term', text: entry.t || '' }),
+          entry.y === 'acronym' && entry.x
+            ? el('span', { class: 'search-row__expansion u-subtle', text: entry.x })
+            : null,
+          entry.k ? el('span', { class: 'search-row__ko', text: entry.k }) : null,
+        ]),
+        el('div', { class: 'badge-row' }, [
+          badge(ko, 'badge--outline'),
+          ataBadge(entry.a),
+          typeBadge(entry.y),
+          tierBadge(entry.r),
+        ]),
+      ]);
+    }
+
+    function runSearch({ reset = false } = {}) {
+      if (reset) offset = 0;
+
+      const result = engine.search({
+        query,
+        subject,
+        offset,
+        limit: WORD_PAGE_SIZE,
+      });
+
+      rows = reset ? result.items : rows.concat(result.items);
+      offset += result.items.length;
+
+      info.textContent = result.total
+        ? `총 ${fmt(result.total)}개 검색됨 · ${result.tookMs}ms`
+        : '검색 결과 없음';
+
+      if (!rows.length) {
+        listWrap.replaceChildren(
+          emptyState('🔍', '일치하는 단어가 없습니다.', '다른 키워드를 시도해 보세요.')
+        );
+        moreWrap.replaceChildren();
+        return;
+      }
+
+      const list = el('div', { class: 'search-list' });
+      rows.forEach(({ entry }, index) => list.appendChild(renderWordRow(entry, index)));
+      listWrap.replaceChildren(list);
+
+      moreWrap.replaceChildren();
+      if (offset < result.total) {
+        moreWrap.appendChild(
+          el('button', {
+            class: 'btn',
+            type: 'button',
+            text: `더 보기 (${fmt(offset)} / ${fmt(result.total)})`,
+            onclick: () => runSearch({ reset: false }),
+          })
+        );
+      }
+    }
+
+    wordsPanel.replaceChildren(
+      el('div', { class: 'search-wrap' }, [input, clearBtn]),
+      info,
+      listWrap,
+      moreWrap
+    );
+    runSearch({ reset: true });
+  }
 }
