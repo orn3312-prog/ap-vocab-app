@@ -15,8 +15,13 @@
       from a chapter/subject shortcut like `#/flashcards?ata=ATA%2071`).
 
    Flippable card, lazy full-record loading with next-card prefetch,
-   bookmark toggle, quick SRS rating and keyboard shortcuts (Space/Enter
-   flip, ←/→ navigate, B bookmark) keep working in both modes.
+   bookmark toggle and keyboard shortcuts (Space/Enter flip, ←/→ navigate,
+   B bookmark) keep working in both modes.
+
+   ⚡ Auto-advance — tapping one of the 4 difficulty buttons (or pressing
+       keys 1-4 while the card is flipped) saves the SRS rating and jumps
+       straight to the next card; on the deck's last card it stops instead
+       of wrapping, completing Today's plan with a celebration toast.
    ========================================================================== */
 
 import * as store from '../db/store.js';
@@ -100,6 +105,12 @@ export async function renderFlashcards(root, ctx) {
   let cursor = 0;
   let flipped = false;
   let shuffleOn = false;
+  /** Re-entrancy guard — rapid double-taps must never double-rate or skip
+      two cards while a rating save + auto-advance is in progress. */
+  let ratingInFlight = false;
+  /** wordId -> rating assigned during this session, so the ← 이전 단어
+      neighbor slot can show a subtle confirmation badge. */
+  const sessionRatings = new Map();
   /** id -> full word record (prefetch cache) */
   const recordCache = new Map();
 
@@ -678,10 +689,20 @@ export async function renderFlashcards(root, ctx) {
     const prevEntry = cursor > 0 ? deck[cursor - 1] : null;
     const nextEntry = cursor + 1 < deck.length ? deck[cursor + 1] : null;
 
+    /* In-session rating confirmation: after auto-advancing, the ← 이전 단어
+       slot shows the rating just assigned so the learner can confirm it — or
+       tap back and re-rate if they mis-tapped. */
+    const prevRating = prevEntry ? sessionRatings.get(prevEntry.i) : null;
+    const prevRatingLabel = prevRating ? srs.RATING_LABELS[prevRating] : null;
+    const prevBadge = prevRatingLabel
+      ? badge(prevRatingLabel.ko, `badge--${prevRatingLabel.tone}`)
+      : null;
+
     const prev = prevEntry
       ? {
           term: prevEntry.t || '',
           sub: prevEntry.k || '',
+          badge: prevBadge,
           actionLabel: '상세',
           onAction: () => showWordDetail(ctx, prevEntry.i),
           onClick: () => move(-1),
@@ -780,7 +801,9 @@ export async function renderFlashcards(root, ctx) {
     const currentRecord = srsMap.get(entry.i) || null;
     const previews = srs.previewIntervals(currentRecord);
     const rateRow = el('div', { class: 'fc-rate-row' });
-    rateRow.appendChild(el('span', { class: 'u-subtle', text: '빠른 SRS 평가' }));
+    rateRow.appendChild(
+      el('span', { class: 'u-subtle', text: '난이도 평가 · 선택하면 다음 카드로' })
+    );
     const buttons = el('div', { class: 'u-row' });
     for (const rating of srs.RATING_ORDER) {
       const label = srs.RATING_LABELS[rating];
@@ -800,11 +823,28 @@ export async function renderFlashcards(root, ctx) {
     back.appendChild(rateRow);
   }
 
-  async function quickRate(entry, rating, buttons) {
+  async function quickRate(entry, rating, buttons = null) {
+    /* Re-entrancy guard: a rapid second tap while this save + advance runs
+       is ignored, so the card is never double-rated or skipped twice. */
+    if (ratingInFlight) return;
+    ratingInFlight = true;
+
+    /* Disable the rating buttons immediately so the UI reflects the save. */
+    const setButtonsDisabled = (disabled) => {
+      if (!buttons) return;
+      for (const btn of buttons.querySelectorAll('button')) btn.disabled = disabled;
+    };
+    setButtonsDisabled(true);
+
     try {
       /* A brand-new word has no record yet — createCard(wordId) seeds one so
          applyRating() never falls back to the engine's '__pending__' placeholder. */
       const current = srsMap.get(entry.i) || srs.createCard(entry.i);
+
+      /* Capture the interval preview BEFORE any mutation so the toast reports
+         exactly the rating + interval the learner just chose. */
+      const previewLabel = srs.previewIntervals(current)[srs.RATING_KEYS[rating]].label;
+
       const isNew = current.state === 'new';
       const next = srs.applyRating(current, rating);
       await store.saveSrs(next);
@@ -815,15 +855,56 @@ export async function renderFlashcards(root, ctx) {
       srsMap.set(entry.i, next);
       if (typeof ctx.refreshBadge === 'function') ctx.refreshBadge();
 
+      /* Remember the in-session rating — renderNeighborBar() shows it as a
+         subtle badge on the ← 이전 단어 slot. */
+      sessionRatings.set(entry.i, rating);
+
       /* Today's plan remembers which words were SRS-rated today. */
       if (viewMode === 'daily') {
         await recordTodayReviewedWord(entry.i);
       }
 
-      for (const btn of buttons.querySelectorAll('button')) btn.disabled = true;
-      ctx.toast(`${entry.t}: ${srs.RATING_LABELS[rating].ko} — 다음 복습 ${srs.previewIntervals(next)[srs.RATING_KEYS[rating]].label} 후`, 'success');
+      ctx.toast(
+        `${entry.t}: ${srs.RATING_LABELS[rating].ko} — 다음 복습 ${previewLabel} 후`,
+        'success'
+      );
+
+      /* --- Auto-advance: jump straight to the next card, no extra tap. ---- */
+      if (cursor + 1 < deck.length) {
+        cursor += 1;
+        flipped = false;
+        renderCard();
+        prefetchNearby();
+        /* Reload resumes on the new cursor. */
+        if (viewMode === 'daily') await persistTodayProgress();
+      } else {
+        /* Last card of the deck — stop here instead of silently wrapping
+           back to card #1. */
+        flipped = false;
+        if (viewMode === 'daily') {
+          /* Marks Today's plan completed (all cards viewed) and refreshes
+             the day strip + completion banner right away. */
+          await persistTodayProgress();
+        }
+        renderCard();
+        const isTodayPlan =
+          viewMode === 'daily' &&
+          daily.activeDay &&
+          daily.activeDay.dayNumber === daily.todayDayNumber;
+        ctx.toast(
+          isTodayPlan
+            ? `🎉 Day ${daily.todayDayNumber} 마지막 카드까지 완료했습니다!`
+            : '마지막 카드 평가를 저장했습니다',
+          'success',
+          isTodayPlan ? 5000 : 3200
+        );
+      }
     } catch (err) {
       ctx.toast(`평가 저장 실패: ${err.message}`, 'danger');
+      /* Keep the learner on the card and let them retry. */
+      setButtonsDisabled(false);
+    } finally {
+      ratingInFlight = false;
     }
   }
 
@@ -868,6 +949,17 @@ export async function renderFlashcards(root, ctx) {
         event.preventDefault();
         flipCard();
         break;
+      case '1':
+      case '2':
+      case '3':
+      case '4': {
+        /* Desktop instant rating: flip with Space, then 1-4 rates and
+           auto-advances — buttons=null because the card re-renders anyway. */
+        if (!deck.length || !flipped) return;
+        event.preventDefault();
+        void quickRate(deck[cursor], Number(event.key), null);
+        break;
+      }
       case 'ArrowLeft':
         event.preventDefault();
         move(-1);
