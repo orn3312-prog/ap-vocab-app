@@ -12,7 +12,7 @@
    Progress is reported back with { type: 'PRECACHE_PROGRESS', ... }
    ========================================================================== */
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const SHELL_CACHE = `ap-vocab-shell-v${VERSION}`;
 const DATA_CACHE = `ap-vocab-data-v${VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);

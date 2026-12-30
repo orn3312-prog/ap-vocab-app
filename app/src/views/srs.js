@@ -1,8 +1,11 @@
 /* ==========================================================================
    A&P Vocab — SRS Review View (#/srs)
    ---------------------------------------------------------------------------
-   SM-2 study session built with srs.buildStudyQueue(): due reviews + today's
-   new-card allowance, reveal flow with interval previews, 1–4 rating keys,
+   SM-2 review sessions scoped STRICTLY to studied words
+   (dailyPlan.buildDailySrsReviewPool): Day 1 reviews exactly the words
+   studied in today's flashcards (capped by the daily flashcard limit),
+   Day 2+ reviews from the cumulative studied pool with an interactive
+   count picker. Reveal flow with interval previews, 1–4 rating keys,
    in-session re-queue of "Again" cards, live nav badge refresh and a
    celebratory completion summary.
 
@@ -68,7 +71,7 @@ export async function renderSrs(root, ctx) {
   /* --- Session state -------------------------------------------------------- */
   let srsMap = new Map();
   let bookmarkIds = new Set();
-  let queue = []; // [{ entry, card|null }]
+  let queue = []; // [{ entry, card|null, bucket }]
   let cursor = 0;
   let revealed = false;
   let sessionStats = { reviewed: 0, learned: 0, again: 0 };
@@ -76,6 +79,10 @@ export async function renderSrs(root, ctx) {
   let history = [];
   /** Cards the user deferred ("보류") to the back of the queue this session. */
   let deferredCount = 0;
+  /** Day 2+ count-picker choice (null = respect Settings' dailyReviewLimit). */
+  let selectedCount = null;
+  /** Last studied-pool build for Today's SRS mode (null in past-day review). */
+  let currentPool = null;
 
   async function loadContext() {
     const [srsAll, bookmarks] = await Promise.all([
@@ -87,7 +94,8 @@ export async function renderSrs(root, ctx) {
   }
   await loadContext();
 
-  const settings = await store.getAllSettings().catch(() => store.DEFAULT_SETTINGS);
+  /* Fresh on every view entry — a Settings change (30 → 10 …) applies at once. */
+  let settings = await store.getAllSettings().catch(() => store.DEFAULT_SETTINGS);
 
   /* --- Daily plan context ---------------------------------------------------- */
   let allStudyDays = [];
@@ -137,17 +145,14 @@ export async function renderSrs(root, ctx) {
   }
 
   function renderCounters() {
-    const remaining = queue.length - cursor;
-    const dueRemaining = queue.slice(cursor).filter((item) => item.card && item.card.state !== 'new').length;
-    const newRemaining = queue.slice(cursor).filter((item) => !item.card || item.card.state === 'new').length;
-    const learningCount = [...srsMap.values()].filter(
-      (rec) => rec.state === 'learning' || rec.state === 'relearning'
-    ).length;
+    const remaining = Math.max(0, queue.length - cursor);
+    const dueRemaining = queue.slice(cursor).filter((item) => item.bucket === 'due').length;
+    const poolTotal = currentPool ? currentPool.totalStudied : queue.length;
 
     countersEl.replaceChildren(
       counterChip('복습 대기', dueRemaining, 'srs-counter--accent'),
-      counterChip('학습 중', learningCount, 'srs-counter--violet'),
-      counterChip('새 카드', newRemaining, 'srs-counter--amber')
+      counterChip('오늘 복습 대상', remaining, ''),
+      counterChip('누적 학습 풀', poolTotal, 'srs-counter--violet')
     );
 
     const total = sessionTotal;
@@ -168,8 +173,63 @@ export async function renderSrs(root, ctx) {
       subject: (preset && preset.subject) || 'ALL',
       ataChapter: (preset && preset.ataChapter) || 'ALL',
     },
-    onChange: () => rebuildQueue(),
+    /* A filter change resets the count picker so the default (Settings'
+       dailyReviewLimit) applies again to the narrowed studied pool. */
+    onChange: () => {
+      selectedCount = null;
+      rebuildQueue();
+    },
   });
+
+  /* --- Studied-pool info bar (Day 1 scope note / Day 2+ count picker) -------- */
+  const poolInfoEl = el('div', { class: 'srs-pool-slot u-hidden' });
+
+  function renderPoolInfo() {
+    poolInfoEl.replaceChildren();
+    const pool = currentPool;
+    if (reviewMode !== null || !pool || pool.totalStudied === 0) {
+      poolInfoEl.classList.add('u-hidden');
+      return;
+    }
+    poolInfoEl.classList.remove('u-hidden');
+
+    if (pool.isDayOne) {
+      poolInfoEl.appendChild(
+        el('div', { class: 'banner banner--info srs-pool-banner' }, [
+          el('strong', {
+            text: `Day 1 복습 범위: 오늘 학습한 ${fmt(pool.activeCount)}단어 (플래시카드 설정과 동일)`,
+          }),
+        ])
+      );
+      return;
+    }
+
+    /* Day 2+ — interactive count picker over the cumulative studied pool. */
+    const chips = el('div', { class: 'preset-chips srs-pool-chips' });
+    for (const n of pool.countOptions) {
+      chips.appendChild(
+        el('button', {
+          class: `preset-chip${n === pool.activeCount ? ' is-active' : ''}`,
+          type: 'button',
+          text: n === pool.totalStudied ? `전체 (${fmt(n)}개)` : `${fmt(n)}개`,
+          onclick: () => {
+            if (selectedCount === n) return;
+            selectedCount = n;
+            rebuildQueue();
+          },
+        })
+      );
+    }
+    poolInfoEl.appendChild(
+      el('div', { class: 'srs-pool-bar' }, [
+        el('span', {
+          class: 'srs-pool-bar__label',
+          text: `누적 학습 ${fmt(pool.totalStudied)}단어 중 복습 수량:`,
+        }),
+        chips,
+      ])
+    );
+  }
 
   /* --- Day selector strip (Today + past-day review; tomorrow locked) ---------- */
   const dayStrip = el('div', {
@@ -263,25 +323,44 @@ export async function renderSrs(root, ctx) {
   /* --- Queue ------------------------------------------------------------------- */
   let sessionTotal = 0;
 
-  function rebuildQueue() {
-    const values = filterBar.getValues();
-    const result = srs.buildStudyQueue(loader.getIndexEntries(), srsMap, {
-      subject: values.subject,
-      ataChapter: values.ataChapter,
-      dailyNewLimit: settings.dailyNewLimit ?? 20,
-      dailyReviewLimit: settings.dailyReviewLimit ?? 200,
-    });
+  /**
+   * Today's SRS mode — rebuild the queue from the STRICT studied pool
+   * (dailyPlan.buildDailySrsReviewPool). Unstudied dictionary words can
+   * never enter this queue; Day 1 is capped at the daily flashcard limit
+   * and Day 2+ follows `selectedCount` / Settings' dailyReviewLimit.
+   */
+  async function rebuildQueue() {
+    /* Always honour the latest Settings (e.g. 30 → 10 review cap). */
+    settings = await store.getAllSettings().catch(() => settings);
 
-    queue = [
-      ...result.dueCards.map((entry) => ({ entry, card: srsMap.get(entry.i) || null })),
-      ...result.newCards.map((entry) => ({ entry, card: null })),
-    ];
+    const values = filterBar.getValues();
+    const pool = dailyPlan.buildDailySrsReviewPool(
+      accessibleDays,
+      loader.getIndexEntries(),
+      srsMap,
+      {
+        todayDayNumber,
+        dailyNewLimit: settings.dailyNewLimit ?? 20,
+        dailyReviewLimit: settings.dailyReviewLimit ?? 200,
+        selectedCount,
+        subject: values.subject,
+        ataChapter: values.ataChapter,
+      }
+    );
+    currentPool = pool;
+
+    queue = pool.items.map((item) => ({
+      entry: item.entry,
+      card: item.card,
+      bucket: item.bucket,
+    }));
     sessionTotal = queue.length;
     cursor = 0;
     revealed = false;
     sessionStats = { reviewed: 0, learned: 0, again: 0 };
     history = [];
     deferredCount = 0;
+    renderPoolInfo();
     render();
   }
 
@@ -291,6 +370,7 @@ export async function renderSrs(root, ctx) {
   root.appendChild(dayStrip);
   root.appendChild(reviewBadgeSlot);
   root.appendChild(filterBar.root);
+  root.appendChild(poolInfoEl);
   root.appendChild(countersEl);
   root.appendChild(progressWrap);
   root.appendChild(progressLabel);
@@ -306,8 +386,10 @@ export async function renderSrs(root, ctx) {
     const day = accessibleDays.find((item) => item.dayNumber === dayNumber);
     if (!day || day.dayNumber === todayDayNumber) return;
     reviewMode = dayNumber;
+    currentPool = null; /* past-day review has no studied-pool scope */
 
     /* Queue = reviewed + flashcard words of that day, deduped, in order. */
+    const nowMs = Date.now();
     const ids = [];
     const seen = new Set();
     for (const id of [
@@ -318,7 +400,15 @@ export async function renderSrs(root, ctx) {
       if (seen.has(key)) continue;
       seen.add(key);
       const entry = planEntryMap.get(key);
-      if (entry) ids.push({ entry, card: srsMap.get(key) || null });
+      if (!entry) continue;
+      const card = srsMap.get(key) || null;
+      const bucket =
+        !card || card.state === 'new'
+          ? 'unrated'
+          : card.dueDate && Date.parse(card.dueDate) <= nowMs
+            ? 'due'
+            : 'practice';
+      ids.push({ entry, card, bucket });
     }
 
     queue = ids;
@@ -332,6 +422,7 @@ export async function renderSrs(root, ctx) {
     filterBar.root.classList.add('u-hidden');
     renderDayStrip();
     renderReviewBadge();
+    renderPoolInfo();
     render();
   }
 
@@ -349,6 +440,12 @@ export async function renderSrs(root, ctx) {
     stage.replaceChildren();
 
     if (!queue.length) {
+      /* Nothing studied yet → a friendly "start flashcards" prompt instead
+         of pretending the review session is complete. */
+      if (reviewMode === null && currentPool && currentPool.totalStudied === 0) {
+        renderStudiedEmptyState();
+        return;
+      }
       renderCompletion();
       return;
     }
@@ -578,7 +675,7 @@ export async function renderSrs(root, ctx) {
         rating === srs.RATING.AGAIN &&
         (next.state === 'learning' || next.state === 'relearning')
       ) {
-        queue.push({ entry, card: next });
+        queue.push({ entry, card: next, bucket: 'practice' });
         sessionTotal += 1;
       }
 
@@ -590,6 +687,44 @@ export async function renderSrs(root, ctx) {
     } catch (err) {
       ctx.toast(`평가 저장 실패: ${err.message}`, 'danger');
     }
+  }
+
+  /**
+   * Friendly empty state for Today's SRS mode when the STRICT studied pool
+   * is empty — the user has not studied a single (matching) word yet, so we
+   * point them at the flashcards instead of showing "복습 완료".
+   */
+  function renderStudiedEmptyState() {
+    const values = filterBar.getValues();
+    const subject = values.subject || 'ALL';
+    const ataChapter = values.ataChapter || 'ALL';
+    const filtered = subject !== 'ALL' || ataChapter !== 'ALL';
+
+    const cta = el('button', {
+      class: 'btn btn--primary',
+      type: 'button',
+      text: filtered ? '🃏 해당 플래시카드 먼저 학습하기' : '🃏 오늘의 플래시카드 시작하기',
+      onclick: () => {
+        if (filtered) {
+          ctx.router.navigate('flashcards', { preset: { subject, ataChapter } });
+        } else {
+          ctx.router.navigate('flashcards');
+        }
+      },
+    });
+
+    stage.appendChild(
+      emptyState(
+        '📚',
+        filtered
+          ? '이 과목/챕터에서 학습한 단어가 아직 없습니다'
+          : '아직 복습할 학습 단어가 없습니다',
+        filtered
+          ? '선택한 과목/챕터의 플래시카드를 먼저 학습하면 여기서 바로 복습할 수 있습니다.'
+          : '먼저 오늘의 플래시카드에서 단어를 학습하면 여기서 바로 복습할 수 있습니다.',
+        cta
+      )
+    );
   }
 
   function renderCompletion() {

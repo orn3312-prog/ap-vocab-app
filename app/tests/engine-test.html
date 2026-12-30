@@ -1555,6 +1555,288 @@
         });
       }
 
+      /* ======================================================================
+         Studied-pool SRS review builder (buildDailySrsReviewPool)
+         — SRS review is scoped STRICTLY to studied words: Day 1 is capped at
+           the daily flashcard limit, Day 2+ reviews the cumulative studied
+           pool with a count picker. Zero unstudied-dictionary leakage.
+         ====================================================================== */
+
+      async function srsPoolSuite() {
+        /* Synthetic index: 60 entries — 3 subjects × 20 (ATA 00/05/10). */
+        const SUBJECTS_P = ['General', 'Airframe', 'Powerplant'];
+        const index = [];
+        for (let i = 0; i < 60; i++) {
+          index.push({
+            i: `p-${String(i).padStart(3, '0')}`,
+            t: `Pool Term ${String(i).padStart(3, '0')}`,
+            s: [SUBJECTS_P[i % 3]],
+            a: `ATA ${String((i % 3) * 5).padStart(2, '0')}`,
+            r: 'core',
+            y: 'noun',
+          });
+        }
+
+        const TODAY = '2026-12-30';
+        const YESTERDAY = '2026-12-29';
+
+        /** Study-day record whose deck holds `limit` fresh words. */
+        function makeDay(dayNumber, date, limit, viewedCount, existingDays = []) {
+          const day = dailyPlan.createStudyDayRecord({
+            dayNumber,
+            date,
+            deck: dailyPlan.generateDailyDeck(index, existingDays, new Map(), {
+              date,
+              dayNumber,
+              limit,
+            }),
+            now: T0,
+          });
+          day.viewedWordIds = day.flashcardWordIds.slice(0, viewedCount);
+          return day;
+        }
+
+        await test('SrsPool: Day 1 · 학습 전 → 빈 풀 (미학습 단어 0 유출)', () => {
+          /* A Day-1 deck exists (10 assigned words) but nothing was viewed,
+             reviewed or rated — the pool must stay completely empty even
+             though thousands of dictionary words are "available". */
+          const day1 = makeDay(1, TODAY, 10, 0);
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], index, new Map(), {
+            todayDayNumber: 1,
+            dailyNewLimit: 10,
+            dailyReviewLimit: 200,
+            now: T0,
+          });
+          assertEqual(pool.items.length, 0);
+          assertEqual(pool.totalStudied, 0);
+          assertEqual(pool.maxAllowed, 0);
+          assertEqual(pool.activeCount, 0);
+          assertEqual(pool.isDayOne, true);
+          assertEqual(pool.countOptions.length, 0);
+          assertEqual(pool.dueTotal, 0);
+          assertEqual(pool.unratedTotal, 0);
+          assertEqual(pool.practiceTotal, 0);
+        });
+
+        await test('SrsPool: Day 1 · 플래시카드 10장 학습 → 정확히 10장 · 전부 학습 단어', () => {
+          const day1 = makeDay(1, TODAY, 10, 10);
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], index, new Map(), {
+            todayDayNumber: 1,
+            dailyNewLimit: 10,
+            dailyReviewLimit: 200,
+            now: T0,
+          });
+          assertEqual(pool.isDayOne, true);
+          assertEqual(pool.totalStudied, 10);
+          /* Day 1 cap = min(studied, dailyNewLimit, dailyReviewLimit) = 10
+             even though dailyReviewLimit is still the default 200. */
+          assertEqual(pool.maxAllowed, 10);
+          assertEqual(pool.activeCount, 10);
+          assertEqual(pool.items.length, 10);
+          assertEqual(pool.unratedTotal, 10);
+          const studied = new Set(day1.viewedWordIds);
+          assert(
+            pool.items.every((it) => studied.has(it.entry.i)),
+            'every review card must be one of the 10 studied flashcard words'
+          );
+          assertEqual(
+            new Set(pool.items.map((it) => it.entry.i)).size,
+            10,
+            'no duplicate cards'
+          );
+          assert(pool.items.every((it) => it.bucket === 'unrated'));
+          assertEqual(pool.countOptions.join(','), '10');
+        });
+
+        await test('SrsPool: Day 1 · 설정 10/10 + SRS 15단어 → 10장으로 캡 (ghost ID 무시)', () => {
+          const day1 = makeDay(1, TODAY, 10, 10);
+          /* 15 resolvable rated words (10 viewed + 5 others) + 1 unknown id. */
+          const srsMap = new Map();
+          const ratedIds = [...day1.viewedWordIds, ...index.slice(20, 25).map((e) => e.i)];
+          for (const id of ratedIds) {
+            srsMap.set(id, {
+              wordId: id, easeFactor: 2.5, interval: 5, repetitions: 2,
+              dueDate: new Date(T0 + 86_400_000).toISOString(),
+              lastReviewedAt: new Date(T0).toISOString(), lapses: 0, state: 'review',
+            });
+          }
+          srsMap.set('ghost-not-in-index', {
+            wordId: 'ghost-not-in-index', state: 'review',
+            dueDate: new Date(T0 - 1000).toISOString(), easeFactor: 2.5,
+          });
+
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], index, srsMap, {
+            todayDayNumber: 1,
+            dailyNewLimit: 10,
+            dailyReviewLimit: 10,
+            now: T0,
+          });
+          /* 10 viewed + 5 extra rated = 15 studied; the Day 1 cap is
+             min(15, dailyNewLimit 10, dailyReviewLimit 10) = 10. */
+          assertEqual(pool.totalStudied, 15);
+          assertEqual(pool.maxAllowed, 10);
+          assertEqual(pool.activeCount, 10);
+          assertEqual(pool.items.length, 10);
+          const studied = new Set([...day1.viewedWordIds, ...index.slice(20, 25).map((e) => e.i)]);
+          assert(
+            pool.items.every((it) => studied.has(it.entry.i)),
+            'cards must come strictly from the studied pool'
+          );
+          assertEqual(pool.countOptions.join(','), '10');
+        });
+
+        await test('SrsPool: Day 2 · 누적 20단어 → 기본 10장 · 전체 20장 · 만료 카드 우선 · 설정 반영', () => {
+          const day1 = makeDay(1, YESTERDAY, 10, 10);
+          const day2 = makeDay(2, TODAY, 10, 10, [day1]);
+          const studied = new Set([...day1.viewedWordIds, ...day2.viewedWordIds]);
+
+          /* Rate 5 of Day 1's words — all overdue, staggered by one hour so
+             the most-overdue-first ordering is observable. */
+          const srsMap = new Map();
+          const dueIds = day1.viewedWordIds.slice(0, 5);
+          dueIds.forEach((id, k) => {
+            srsMap.set(id, {
+              wordId: id, easeFactor: 2.5, interval: 3, repetitions: 1,
+              dueDate: new Date(T0 - (5 - k) * 3_600_000).toISOString(),
+              lastReviewedAt: new Date(T0 - 86_400_000).toISOString(),
+              lapses: 0, state: 'review',
+            });
+          });
+
+          const days = [day1, day2];
+          const opts = { todayDayNumber: 2, dailyNewLimit: 10, dailyReviewLimit: 10, now: T0 };
+
+          /* Default (selectedCount null) → Settings' dailyReviewLimit = 10. */
+          const def = dailyPlan.buildDailySrsReviewPool(days, index, srsMap, opts);
+          assertEqual(def.isDayOne, false);
+          assertEqual(def.totalStudied, 20);
+          assertEqual(def.maxAllowed, 10);
+          assertEqual(def.activeCount, 10);
+          assertEqual(def.items.length, 10);
+          assertEqual(def.dueTotal, 5);
+          assert(def.countOptions.includes(10), 'countOptions must include 10');
+          assert(def.countOptions.includes(20), 'countOptions must include 20 (전체)');
+
+          /* SM-2: the 5 overdue cards lead, most-overdue first… */
+          assertEqual(
+            def.items.slice(0, 5).map((it) => it.entry.i).join(','),
+            dueIds.join(','),
+            'overdue cards must lead the queue in most-overdue-first order'
+          );
+          assert(def.items.slice(0, 5).every((it) => it.bucket === 'due'));
+          assert(def.items.slice(5).every((it) => it.bucket !== 'due'));
+          /* …then the most recent day's unrated cards in deck order. */
+          assertEqual(
+            def.items.slice(5, 10).map((it) => it.entry.i).join(','),
+            day2.viewedWordIds.slice(0, 5).join(','),
+            'Day 2 unrated cards follow in deck order'
+          );
+
+          /* Count picker: 전체 (20) → every studied card, zero unstudied. */
+          const full = dailyPlan.buildDailySrsReviewPool(days, index, srsMap, {
+            ...opts,
+            selectedCount: 20,
+          });
+          assertEqual(full.activeCount, 20);
+          assertEqual(full.items.length, 20);
+          assert(
+            full.items.every((it) => studied.has(it.entry.i)),
+            'zero unstudied words may ever enter the queue'
+          );
+          assertEqual(new Set(full.items.map((it) => it.entry.i)).size, 20);
+          /* Due cards still lead inside the full queue. */
+          assertEqual(full.items[0].entry.i, dueIds[0]);
+
+          /* Settings change: dailyReviewLimit 10 → 20 raises the default. */
+          const relaxed = dailyPlan.buildDailySrsReviewPool(days, index, srsMap, {
+            ...opts,
+            dailyReviewLimit: 20,
+          });
+          assertEqual(relaxed.maxAllowed, 20);
+          assertEqual(relaxed.activeCount, 20);
+          assertEqual(relaxed.items.length, 20);
+        });
+
+        await test('SrsPool: 과목/ATA 필터는 학습 단어 풀만 좁힌다', () => {
+          const day1 = makeDay(1, TODAY, 20, 20);
+          const viewed = day1.viewedWordIds;
+          const entryOf = new Map(index.map((e) => [e.i, e]));
+          const expectedPowerplant = viewed.filter((id) =>
+            entryOf.get(id).s.includes('Powerplant')
+          );
+          const expectedAta00 = viewed.filter((id) => entryOf.get(id).a === 'ATA 00');
+          assert(expectedPowerplant.length > 0, 'fixture needs studied Powerplant words');
+
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], index, new Map(), {
+            todayDayNumber: 1,
+            dailyNewLimit: 20,
+            dailyReviewLimit: 200,
+            subject: 'Powerplant',
+            now: T0,
+          });
+          assertEqual(pool.totalStudied, expectedPowerplant.length);
+          assertEqual(pool.items.length, expectedPowerplant.length);
+          assert(
+            pool.items.every((it) => it.entry.s.includes('Powerplant')),
+            'Powerplant pool must only contain Powerplant words'
+          );
+          const studied = new Set(viewed);
+          assert(
+            pool.items.every((it) => studied.has(it.entry.i)),
+            'the filtered pool must still be strictly studied words'
+          );
+
+          const ataPool = dailyPlan.buildDailySrsReviewPool([day1], index, new Map(), {
+            todayDayNumber: 1,
+            dailyNewLimit: 20,
+            dailyReviewLimit: 200,
+            ataChapter: 'ATA 00',
+            now: T0,
+          });
+          assertEqual(ataPool.totalStudied, expectedAta00.length);
+          assert(
+            ataPool.items.every((it) => it.entry.a === 'ATA 00'),
+            'ATA pool must stay inside the chosen chapter'
+          );
+        });
+
+        await test('SrsPool: 실제 10,293 단어 인덱스 — Day 1 학습 10단어 외 유출 0', async () => {
+          const res = await fetch('../data/index.json');
+          assert(res.ok, `index.json fetch failed: HTTP ${res.status}`);
+          const realIndex = await res.json();
+          assertEqual(realIndex.length, 10_293, 'real dataset must hold 10,293 words');
+
+          const deck = dailyPlan.generateDailyDeck(realIndex, [], new Map(), {
+            date: TODAY,
+            dayNumber: 1,
+            limit: 10,
+          });
+          const day1 = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: TODAY,
+            deck,
+            now: T0,
+          });
+          day1.viewedWordIds = [...deck.wordIds];
+
+          const pool = dailyPlan.buildDailySrsReviewPool([day1], realIndex, new Map(), {
+            todayDayNumber: 1,
+            dailyNewLimit: 10,
+            dailyReviewLimit: 200,
+            now: T0,
+          });
+          assertEqual(pool.totalStudied, 10);
+          assertEqual(pool.maxAllowed, 10);
+          assertEqual(pool.items.length, 10);
+          const studied = new Set(deck.wordIds);
+          assert(
+            pool.items.every((it) => studied.has(it.entry.i)),
+            'the 10,293-word dictionary must never leak unstudied words into SRS'
+          );
+          assertEqual(new Set(pool.items.map((it) => it.entry.i)).size, 10);
+        });
+      }
+
       async function storeSuite() {
         /* Snapshot the real database so destructive tests can be undone. */
         let snapshot = null;
@@ -2080,6 +2362,7 @@
         await suite('Search', searchSuite);
         await suite('Quiz', quizSuite);
         await suite('DailyPlan', dailyPlanSuite);
+        await suite('SrsPool', srsPoolSuite);
         await suite('IndexedDB', storeSuite);
 
         const summary = renderSummary();
