@@ -13,6 +13,11 @@
         · short-chapter badge, completion summary, settings-drift rebuild
    🔍 자유 탐색 — the original filterable deck (auto-selected when arriving
       from a chapter/subject shortcut like `#/flashcards?ata=ATA%2071`).
+       · resume position is remembered per filter deck (기관 / 기체 / 일반 /
+         each ATA chapter keep their own cursor in the IndexedDB `deckCursors`
+         meta setting), so leaving and returning always resumes at the last
+         card instead of restarting at #1
+       · "↺ 처음부터" restarts the current ordered deck from card #1
 
    Flippable card, lazy full-record loading with next-card prefetch,
    bookmark toggle and keyboard shortcuts (Space/Enter flip, ←/→ navigate,
@@ -58,6 +63,24 @@ function shortDate(date) {
     : date || '';
 }
 
+/** Upper bound on remembered Free Browse decks (most recently updated win). */
+const DECK_CURSOR_LIMIT = 120;
+
+/**
+ * Deterministic key for a Free Browse filter deck, so every filter
+ * combination (subject / ATA chapter / type / tier / study status) keeps
+ * its own independent resume position.
+ */
+function freeDeckKey(values) {
+  return [
+    values.subject || 'ALL',
+    values.ataChapter || 'ALL',
+    values.type || 'ALL',
+    values.tier || 'ALL',
+    values.studyStatus || 'ALL',
+  ].join('|');
+}
+
 export async function renderFlashcards(root, ctx) {
   /* Shared preset store + hash query params (`?ata=ATA%2029&subject=...`).
      A filter preset means the learner came from a chapter/subject shortcut —
@@ -95,6 +118,21 @@ export async function renderFlashcards(root, ctx) {
     wrongIds = new Set(wrong.keys());
   }
   await loadStudyContext();
+
+  /* --- Free Browse resume positions (deckCursors in the meta store) --------
+     One compact map: freeDeckKey(values) -> { wordId, cursor, updatedAt }
+     (plus completed: true when the deck's last card was rated). Stored as a
+     single META setting, so it rides along with export/import backups and
+     needs no DB_VERSION bump. */
+  let deckCursors = {};
+  try {
+    const storedCursors = await store.getSetting('deckCursors', {});
+    if (storedCursors && typeof storedCursors === 'object' && !Array.isArray(storedCursors)) {
+      deckCursors = storedCursors;
+    }
+  } catch (_) {
+    /* storage may be unavailable — resume stays in-memory for this session */
+  }
 
   /** wordId -> index entry (for study-day word lists). */
   const entryMap = new Map();
@@ -183,7 +221,24 @@ export async function renderFlashcards(root, ctx) {
     ],
   });
 
-  const topline = el('div', { class: 'fc-topline' }, [counterEl]);
+  /* "↺ 처음부터" — shown only in ordered Free Browse mode once the learner
+     has moved past card #1; resets the deck and its saved resume position. */
+  const restartBtn = el('button', {
+    class: 'btn btn--sm btn--ghost fc-restart u-hidden',
+    type: 'button',
+    text: '↺ 처음부터',
+    'aria-label': '1번 카드부터 다시 시작',
+    onclick: () => {
+      if (!deck.length) return;
+      cursor = 0;
+      flipped = false;
+      renderCard();
+      void persistFreeCursor();
+      ctx.toast('1번 카드부터 다시 시작합니다.', 'info');
+    },
+  });
+
+  const topline = el('div', { class: 'fc-topline u-row' }, [counterEl, restartBtn]);
   const cardArea = el('div', { class: 'fc-area' });
   const neighborArea = el('div', { class: 'fc-neighbor' });
   const navArea = el('div', { class: 'fc-nav' });
@@ -582,6 +637,61 @@ export async function renderFlashcards(root, ctx) {
     return true;
   }
 
+  /**
+   * Restores the saved resume position for an ordered Free Browse deck.
+   * Prefers the saved wordId (robust to index drift when the dataset changes),
+   * falling back to the saved cursor clamped to the current deck size.
+   */
+  function restoreFreeCursor(entries, values) {
+    if (!entries.length) return 0;
+    const saved = deckCursors[freeDeckKey(values)];
+    if (saved && typeof saved === 'object') {
+      if (saved.wordId !== undefined && saved.wordId !== null && saved.wordId !== '') {
+        const idx = entries.findIndex((entry) => entry.i === saved.wordId);
+        if (idx >= 0) return idx;
+      }
+      if (Number.isInteger(saved.cursor)) {
+        return clamp(saved.cursor, 0, entries.length - 1);
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * Persists the current Free Browse resume position — { wordId, cursor,
+   * updatedAt } (plus completed: true when the deck's last card was rated) —
+   * under the deck's filter key. The map stays capped at DECK_CURSOR_LIMIT
+   * entries (most recently updated win). Storage failures leave the in-memory
+   * map intact, so the session still resumes correctly.
+   */
+  async function persistFreeCursor({ completed = false } = {}) {
+    if (viewMode !== 'free' || shuffleOn || !deck.length) return;
+    const entry = deck[cursor];
+    if (!entry) return;
+    const key = freeDeckKey(filterBar.getValues());
+    const record = { wordId: entry.i, cursor, updatedAt: new Date().toISOString() };
+    if (completed) record.completed = true;
+    deckCursors[key] = record;
+
+    /* Keep the map small — trim down to the most recently updated decks. */
+    const keys = Object.keys(deckCursors);
+    if (keys.length > DECK_CURSOR_LIMIT) {
+      keys.sort(
+        (a, b) =>
+          String(deckCursors[b]?.updatedAt || '').localeCompare(
+            String(deckCursors[a]?.updatedAt || '')
+          )
+      );
+      for (const stale of keys.slice(DECK_CURSOR_LIMIT)) delete deckCursors[stale];
+    }
+
+    try {
+      await store.setSetting('deckCursors', deckCursors);
+    } catch (_) {
+      /* storage may be unavailable */
+    }
+  }
+
   function buildDeck() {
     const values = filterBar.getValues();
     let entries = loader.getIndexEntries();
@@ -603,7 +713,10 @@ export async function renderFlashcards(root, ctx) {
     }
 
     deck = shuffleOn ? shuffle(entries) : entries.slice();
-    cursor = 0;
+    /* Ordered decks resume where the learner left off (per-filter deck key);
+       a shuffled pass always starts fresh and never overwrites the saved
+       ordered resume position. */
+    cursor = shuffleOn ? 0 : restoreFreeCursor(deck, values);
     flipped = false;
     recordCache.clear();
     renderCard();
@@ -640,6 +753,9 @@ export async function renderFlashcards(root, ctx) {
     cardArea.replaceChildren();
     neighborArea.replaceChildren();
     navArea.replaceChildren();
+
+    /* "↺ 처음부터" only makes sense mid-deck in ordered Free Browse mode. */
+    restartBtn.classList.toggle('u-hidden', !(viewMode === 'free' && !shuffleOn && cursor > 0));
 
     if (!deck.length) {
       cardArea.appendChild(
@@ -877,6 +993,7 @@ export async function renderFlashcards(root, ctx) {
         prefetchNearby();
         /* Reload resumes on the new cursor. */
         if (viewMode === 'daily') await persistTodayProgress();
+        else await persistFreeCursor();
       } else {
         /* Last card of the deck — stop here instead of silently wrapping
            back to card #1. */
@@ -885,6 +1002,9 @@ export async function renderFlashcards(root, ctx) {
           /* Marks Today's plan completed (all cards viewed) and refreshes
              the day strip + completion banner right away. */
           await persistTodayProgress();
+        } else {
+          /* Last card rated — persist a clean completion marker. */
+          await persistFreeCursor({ completed: true });
         }
         renderCard();
         const isTodayPlan =
@@ -922,6 +1042,7 @@ export async function renderFlashcards(root, ctx) {
     flipped = false;
     renderCard();
     if (viewMode === 'daily') void persistTodayProgress();
+    else void persistFreeCursor();
   }
 
   function renderNav() {
