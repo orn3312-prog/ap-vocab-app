@@ -14,12 +14,21 @@
    review (과거 일차 복기 모드 — union of that day's reviewed + flashcard
    words, never touching Today's quotas) and tomorrow's reviews stay locked
    (🔒 내일 복습 잠금) until the day arrives.
+   Session persistence (v1.13.0): Today's SRS session (word order, cursor,
+   ratings, completion) is persisted in STORE.META under `srsSessions`
+   (keyed `subject|ataChapter`, riding along in JSON backup/restore — no
+   schema bump). Re-entering resumes mid-session at the exact card, or —
+   when the session was completed — re-opens in Completed Browse Mode at
+   the final card with ←/→ backward-forward walking and a shuffle-reset.
+   Any pool change (Settings limits, newly studied words, count-picker
+   choice) invalidates the saved session and rebuilds cleanly.
    ========================================================================== */
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import * as srs from '../engine/srs.js';
 import * as dailyPlan from '../engine/dailyPlan.js';
+import { shuffle } from '../engine/quiz.js';
 import { consumeRoutePreset } from '../router.js';
 import {
   el,
@@ -83,6 +92,14 @@ export async function renderSrs(root, ctx) {
   let selectedCount = null;
   /** Last studied-pool build for Today's SRS mode (null in past-day review). */
   let currentPool = null;
+  /** Ratings made this session: wordId -> 1..4 (persisted with the session). */
+  let ratings = {};
+  /** True once Today's session ran off the end of its queue (all rated). */
+  let sessionCompleted = false;
+  /** Completed Browse Mode — a finished session re-opened for backward review. */
+  let completedBrowse = false;
+  /** In-memory mirror of STORE.META's `srsSessions` map (`subject|ata` keyed). */
+  let savedSessions = {};
 
   async function loadContext() {
     const [srsAll, bookmarks] = await Promise.all([
@@ -145,8 +162,10 @@ export async function renderSrs(root, ctx) {
   }
 
   function renderCounters() {
-    const remaining = Math.max(0, queue.length - cursor);
-    const dueRemaining = queue.slice(cursor).filter((item) => item.bucket === 'due').length;
+    const remaining = completedBrowse ? 0 : Math.max(0, queue.length - cursor);
+    const dueRemaining = completedBrowse
+      ? 0
+      : queue.slice(cursor).filter((item) => item.bucket === 'due').length;
     const poolTotal = currentPool ? currentPool.totalStudied : queue.length;
 
     countersEl.replaceChildren(
@@ -156,7 +175,7 @@ export async function renderSrs(root, ctx) {
     );
 
     const total = sessionTotal;
-    const done = total - remaining;
+    const done = completedBrowse ? total : total - remaining;
     const bar = progressWrap.querySelector('.progress__bar');
     if (bar) bar.style.width = total > 0 ? `${Math.round((done / total) * 100)}%` : '0%';
     progressLabel.textContent = total > 0 ? `${fmt(done)} / ${fmt(total)} 완료` : '';
@@ -323,43 +342,233 @@ export async function renderSrs(root, ctx) {
   /* --- Queue ------------------------------------------------------------------- */
   let sessionTotal = 0;
 
+  /* --- Today's session persistence (STORE.META `srsSessions`) --------------------
+     Keyed `subject|ataChapter`; each record is
+     { date, wordIds, cursor, completed, ratings, selectedCount, updatedAt,
+       stats, deferredCount }. Lives in the meta store, so JSON backup/restore
+     carries it automatically — DB_VERSION / SCHEMA_VERSION stay at 2. */
+
+  /** STORE.META `srsSessions` key for the current filter scope. */
+  function sessionKey() {
+    const values = filterBar.getValues();
+    return `${values.subject || 'ALL'}|${values.ataChapter || 'ALL'}`;
+  }
+
+  /** Loads the persisted `srsSessions` map (best-effort; empty on failure). */
+  async function loadSessions() {
+    try {
+      const raw = await store.getSetting('srsSessions', null);
+      savedSessions =
+        raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    } catch (_) {
+      savedSessions = {};
+    }
+  }
+
+  /**
+   * Persists TODAY's session state under `srsSessions[key]`. Best-effort:
+   * a storage hiccup never blocks the review flow. Past-day review mode
+   * never touches Today's session.
+   */
+  async function persistSession() {
+    if (reviewMode !== null) return;
+    try {
+      const key = sessionKey();
+      const sessions = { ...savedSessions };
+      sessions[key] = {
+        date: todayDate,
+        wordIds: queue.map((item) => String(item.entry.i)),
+        cursor: completedBrowse
+          ? Math.max(0, queue.length - 1)
+          : Math.min(Math.max(0, cursor), queue.length),
+        completed: sessionCompleted === true,
+        ratings: { ...ratings },
+        selectedCount:
+          selectedCount != null && Number(selectedCount) > 0
+            ? Number(selectedCount)
+            : null,
+        stats: {
+          reviewed: sessionStats.reviewed,
+          learned: sessionStats.learned,
+          again: sessionStats.again,
+        },
+        deferredCount,
+        updatedAt: new Date().toISOString(),
+      };
+      savedSessions = sessions;
+      await store.setSetting('srsSessions', sessions);
+    } catch (_) {
+      /* storage may be unavailable — the session still works in-memory */
+    }
+  }
+
+  /** True when both lists hold exactly the same unique word ids. */
+  function sameIdSet(listA, listB) {
+    const setA = new Set(listA.map(String));
+    const setB = new Set(listB.map(String));
+    if (setA.size !== setB.size) return false;
+    for (const id of setA) {
+      if (!setB.has(id)) return false;
+    }
+    return true;
+  }
+
+  /** Recomputes a resumed queue item's bucket from its fresh SRS record. */
+  function bucketFor(card) {
+    if (!card || card.state === 'new') return 'unrated';
+    return card.dueDate && Date.parse(card.dueDate) <= Date.now() ? 'due' : 'practice';
+  }
+
+  /** Rebuilds the 직전 단어 neighbor history from restored ratings. */
+  function rebuildHistoryFromRatings() {
+    const out = [];
+    for (let i = 0; i < cursor && i < queue.length; i++) {
+      const item = queue[i];
+      const rating = ratings[String(item.entry.i)];
+      if (rating === undefined || rating === null) continue;
+      const meta = srs.RATING_LABELS[rating] || null;
+      out.push({
+        entry: item.entry,
+        rating,
+        ratingLabel: meta ? meta.ko : String(rating),
+        tone: meta ? meta.tone : '',
+      });
+    }
+    return out;
+  }
+
   /**
    * Today's SRS mode — rebuild the queue from the STRICT studied pool
    * (dailyPlan.buildDailySrsReviewPool). Unstudied dictionary words can
    * never enter this queue; Day 1 is capped at the daily flashcard limit
    * and Day 2+ follows `selectedCount` / Settings' dailyReviewLimit.
+   *
+   * `{ restore: true }` (view entry / back from past-day review) resumes a
+   * same-day saved session whose word-id set still matches the fresh pool —
+   * exact order, cursor and ratings; a completed session re-opens in
+   * Completed Browse Mode at the final card. Any pool change (Settings
+   * limits, newly studied words, count-picker choice) invalidates the saved
+   * session and rebuilds cleanly from the new pool.
    */
-  async function rebuildQueue() {
+  async function rebuildQueue(options = {}) {
+    const restore = options.restore === true;
+
     /* Always honour the latest Settings (e.g. 30 → 10 review cap). */
     settings = await store.getAllSettings().catch(() => settings);
 
+    if (restore && reviewMode === null) await loadSessions();
+
     const values = filterBar.getValues();
+    const saved =
+      restore && reviewMode === null ? savedSessions[sessionKey()] : null;
+    const savedUsable =
+      Boolean(saved) &&
+      saved.date === todayDate &&
+      Array.isArray(saved.wordIds) &&
+      saved.wordIds.length > 0;
+    /* A saved Day 2+ count-picker choice must be replayed for the pool
+       comparison, or activeCount would always mismatch the saved session. */
+    const poolSelectedCount =
+      savedUsable && Number(saved.selectedCount) > 0
+        ? Number(saved.selectedCount)
+        : selectedCount;
+
+    const poolOptions = {
+      todayDayNumber,
+      dailyNewLimit: settings.dailyNewLimit ?? 20,
+      dailyReviewLimit: settings.dailyReviewLimit ?? 200,
+      selectedCount: poolSelectedCount,
+      subject: values.subject,
+      ataChapter: values.ataChapter,
+    };
     const pool = dailyPlan.buildDailySrsReviewPool(
       accessibleDays,
       loader.getIndexEntries(),
       srsMap,
-      {
-        todayDayNumber,
-        dailyNewLimit: settings.dailyNewLimit ?? 20,
-        dailyReviewLimit: settings.dailyReviewLimit ?? 200,
-        selectedCount,
-        subject: values.subject,
-        ataChapter: values.ataChapter,
-      }
+      poolOptions
     );
-    currentPool = pool;
 
-    queue = pool.items.map((item) => ({
-      entry: item.entry,
-      card: item.card,
-      bucket: item.bucket,
-    }));
-    sessionTotal = queue.length;
-    cursor = 0;
-    revealed = false;
-    sessionStats = { reviewed: 0, learned: 0, again: 0 };
-    history = [];
-    deferredCount = 0;
+    /* --- Resume a matching saved session (exact order + cursor) ------------ */
+    let restored = false;
+    if (savedUsable) {
+      const savedIds = saved.wordIds.map(String);
+      const poolIds = pool.items.map((item) => String(item.entry.i));
+      if (sameIdSet(poolIds, savedIds)) {
+        const resumed = [];
+        for (const id of savedIds) {
+          const entry = planEntryMap.get(id);
+          if (!entry) break;
+          const card = srsMap.get(id) || null;
+          resumed.push({ entry, card, bucket: bucketFor(card) });
+        }
+        if (resumed.length === savedIds.length) {
+          currentPool = pool;
+          queue = resumed;
+          sessionTotal = queue.length;
+          ratings =
+            saved.ratings && typeof saved.ratings === 'object'
+              ? { ...saved.ratings }
+              : {};
+          sessionStats = {
+            reviewed: Math.max(0, Math.trunc(Number(saved.stats?.reviewed)) || 0),
+            learned: Math.max(0, Math.trunc(Number(saved.stats?.learned)) || 0),
+            again: Math.max(0, Math.trunc(Number(saved.stats?.again)) || 0),
+          };
+          deferredCount = Math.max(0, Math.trunc(Number(saved.deferredCount)) || 0);
+          selectedCount =
+            saved.selectedCount != null && Number(saved.selectedCount) > 0
+              ? Number(saved.selectedCount)
+              : null;
+          sessionCompleted = saved.completed === true;
+          if (sessionCompleted) {
+            /* Completed re-entry — never restart at 1/N; open the final card
+               in Completed Browse Mode. */
+            completedBrowse = true;
+            cursor = Math.max(0, queue.length - 1);
+          } else {
+            completedBrowse = false;
+            cursor = Math.min(
+              Math.max(0, Math.trunc(Number(saved.cursor)) || 0),
+              queue.length - 1
+            );
+          }
+          revealed = false;
+          history = rebuildHistoryFromRatings();
+          restored = true;
+        }
+      }
+    }
+
+    if (!restored) {
+      /* Pool changed (or no usable save) → a clean fresh session, persisted
+         immediately so a reload resumes exactly here. */
+      let freshPool = pool;
+      if (poolSelectedCount !== selectedCount) {
+        freshPool = dailyPlan.buildDailySrsReviewPool(
+          accessibleDays,
+          loader.getIndexEntries(),
+          srsMap,
+          { ...poolOptions, selectedCount }
+        );
+      }
+      currentPool = freshPool;
+      queue = freshPool.items.map((item) => ({
+        entry: item.entry,
+        card: item.card,
+        bucket: item.bucket,
+      }));
+      sessionTotal = queue.length;
+      cursor = 0;
+      revealed = false;
+      sessionStats = { reviewed: 0, learned: 0, again: 0 };
+      history = [];
+      deferredCount = 0;
+      ratings = {};
+      completedBrowse = false;
+      sessionCompleted = false;
+      await persistSession();
+    }
+
     renderPoolInfo();
     render();
   }
@@ -418,6 +627,10 @@ export async function renderSrs(root, ctx) {
     sessionStats = { reviewed: 0, learned: 0, again: 0 };
     history = [];
     deferredCount = 0;
+    /* Today's session state never leaks into past-day review. */
+    ratings = {};
+    completedBrowse = false;
+    sessionCompleted = false;
 
     filterBar.root.classList.add('u-hidden');
     renderDayStrip();
@@ -432,7 +645,29 @@ export async function renderSrs(root, ctx) {
     filterBar.root.classList.remove('u-hidden');
     renderDayStrip();
     renderReviewBadge();
-    rebuildQueue();
+    /* Resume Today's saved session (order + cursor) on the way back. */
+    rebuildQueue({ restore: true });
+  }
+
+  /** Shared ☆/★ bookmark toggle row used by the live card and browse mode. */
+  function makeBookmarkButton(entry) {
+    const bookmarkBtn = el('button', {
+      class: `btn btn--sm btn--ghost ${bookmarkIds.has(entry.i) ? 'is-on' : ''}`,
+      type: 'button',
+      text: bookmarkIds.has(entry.i) ? '★ 북마크 해제' : '☆ 북마크 (B)',
+      onclick: async () => {
+        try {
+          const on = await store.toggleBookmark(entry.i);
+          if (on) bookmarkIds.add(entry.i);
+          else bookmarkIds.delete(entry.i);
+          bookmarkBtn.textContent = on ? '★ 북마크 해제' : '☆ 북마크 (B)';
+          bookmarkBtn.classList.toggle('is-on', on);
+        } catch (err) {
+          ctx.toast(`북마크 실패: ${err.message}`, 'danger');
+        }
+      },
+    });
+    return bookmarkBtn;
   }
 
   function render() {
@@ -447,6 +682,12 @@ export async function renderSrs(root, ctx) {
         return;
       }
       renderCompletion();
+      return;
+    }
+    /* Completed Browse Mode — the finished session re-opened at its last
+       card with ←/→ backward-forward walking (never restarts at 1/N). */
+    if (completedBrowse && reviewMode === null) {
+      renderCompletedBrowse();
       return;
     }
     if (cursor >= queue.length) {
@@ -477,31 +718,18 @@ export async function renderSrs(root, ctx) {
     }
 
     /* Bookmark row. */
-    const bookmarkBtn = el('button', {
-      class: `btn btn--sm btn--ghost ${bookmarkIds.has(entry.i) ? 'is-on' : ''}`,
-      type: 'button',
-      text: bookmarkIds.has(entry.i) ? '★ 북마크 해제' : '☆ 북마크 (B)',
-      onclick: async () => {
-        try {
-          const on = await store.toggleBookmark(entry.i);
-          if (on) bookmarkIds.add(entry.i);
-          else bookmarkIds.delete(entry.i);
-          bookmarkBtn.textContent = on ? '★ 북마크 해제' : '☆ 북마크 (B)';
-          bookmarkBtn.classList.toggle('is-on', on);
-        } catch (err) {
-          ctx.toast(`북마크 실패: ${err.message}`, 'danger');
-        }
-      },
-    });
-    const deferBtn = el('button', {
-      class: 'btn btn--sm btn--ghost',
-      type: 'button',
-      text: '이 단어 보류 (S)',
-      onclick: () => deferCurrent(),
-    });
+    const actionNodes = [makeBookmarkButton(entry)];
     /* Past-day review has no "defer" concept — plain forward navigation only. */
-    const actionNodes = [bookmarkBtn];
-    if (reviewMode === null) actionNodes.push(deferBtn);
+    if (reviewMode === null) {
+      actionNodes.push(
+        el('button', {
+          class: 'btn btn--sm btn--ghost',
+          type: 'button',
+          text: '이 단어 보류 (S)',
+          onclick: () => deferCurrent(),
+        })
+      );
+    }
     card.appendChild(el('div', { class: 'u-row srs-card__actions' }, actionNodes));
 
     stage.appendChild(card);
@@ -557,6 +785,7 @@ export async function renderSrs(root, ctx) {
     deferredCount += 1;
     revealed = false;
     ctx.toast('현재 단어를 큐 뒤로 보냈습니다', 'info');
+    persistSession();
     render();
   }
 
@@ -681,8 +910,12 @@ export async function renderSrs(root, ctx) {
 
       if (typeof ctx.refreshBadge === 'function') ctx.refreshBadge();
 
+      ratings[String(entry.i)] = rating;
       cursor += 1;
       revealed = false;
+      /* Ran off the end of the queue → Today's session is complete. */
+      if (cursor >= queue.length) sessionCompleted = true;
+      await persistSession();
       render();
     } catch (err) {
       ctx.toast(`평가 저장 실패: ${err.message}`, 'danger');
@@ -766,15 +999,261 @@ export async function renderSrs(root, ctx) {
             },
           }),
         ]),
+        /* Today's finished session — step back through the last word right
+           away, or reshuffle the whole queue for a fresh run. */
+        !isReview && queue.length > 0
+          ? el('div', { class: 'u-row u-center srs-complete__resume' }, [
+              el('button', {
+                class: 'btn btn--sm',
+                type: 'button',
+                text: `← 마지막 단어(${queue.length}/${queue.length})부터 뒤로 확인`,
+                onclick: () => enterCompletedBrowse(),
+              }),
+              el('button', {
+                class: 'btn btn--sm btn--primary',
+                type: 'button',
+                text: '🔀 순서 섞어 다시 복습 (리셋)',
+                onclick: () => shuffleReset(),
+              }),
+            ])
+          : null,
       ]),
     ]);
     stage.appendChild(summary);
   }
 
+  /* --------------------------------------------------------------------------
+     Completed Browse Mode — a finished Today's session re-opened at its
+     final card (cursor = queue.length - 1) with a completed banner, saved
+     rating badges, ←/→ backward-forward walking and the shuffle reset.
+     -------------------------------------------------------------------------- */
+
+  /** 🎉 banner right above the final card (re-entry + browse mode). */
+  function renderCompletedBanner() {
+    return el('div', { class: 'banner banner--success srs-complete-banner' }, [
+      el('div', { class: 'u-grow' }, [
+        el('strong', {
+          text: `🎉 오늘 SRS 복습을 완료했습니다! (${queue.length} / ${queue.length})`,
+        }),
+        el('div', {
+          class: 'u-subtle',
+          text: '뒤로가기로 방금 복습한 단어를 다시 확인하거나, 순서를 섞어 새로 복습할 수 있습니다.',
+        }),
+      ]),
+      el('button', {
+        class: 'btn btn--primary',
+        type: 'button',
+        text: '🔀 순서 섞어 다시 복습 (리셋)',
+        onclick: () => shuffleReset(),
+      }),
+    ]);
+  }
+
+  /** The final card in browse mode: rating badge, term, reveal, bookmark. */
+  function renderCompletedBrowse() {
+    if (cursor < 0) cursor = 0;
+    if (cursor > queue.length - 1) cursor = queue.length - 1;
+
+    stage.appendChild(renderCompletedBanner());
+
+    const item = queue[cursor];
+    const entry = item.entry;
+    const rating = ratings[String(entry.i)];
+    const ratingMeta =
+      rating !== undefined && rating !== null ? srs.RATING_LABELS[rating] || null : null;
+
+    const card = el('div', { class: 'srs-card srs-card--browse' });
+    card.appendChild(el('div', { class: 'srs-card__top' }, [wordBadges(entry)]));
+    card.appendChild(
+      el('div', { class: 'srs-card__status' }, [
+        badge(`${fmt(cursor + 1)} / ${fmt(queue.length)}`, 'badge--accent'),
+        ratingMeta
+          ? badge(
+              `복습 평가: ${ratingMeta.ko}`,
+              RATING_BADGE_CLASS[ratingMeta.tone] || 'badge--outline'
+            )
+          : badge('평가 없음', 'badge--outline'),
+      ])
+    );
+    card.appendChild(el('div', { class: 'srs-card__term', text: entry.t || '' }));
+
+    if (!revealed) {
+      const revealBtn = el('button', {
+        class: 'btn btn--primary btn--block',
+        type: 'button',
+        text: '정답 보기 (Space)',
+      });
+      tap(revealBtn, () => {
+        revealed = true;
+        render();
+      });
+      card.appendChild(revealBtn);
+    } else {
+      /* Read-only answer view — the session is already rated. */
+      const detailSlot = el('div', { class: 'u-row' }, [
+        el('span', { class: 'spinner' }),
+        el('span', { class: 'u-subtle', text: '불러오는 중…' }),
+      ]);
+      loader
+        .getWordById(entry.i)
+        .then((record) => {
+          if (!stage.isConnected) return;
+          detailSlot.replaceChildren(wordDetailBody(record || entry));
+        })
+        .catch(() => {
+          if (!stage.isConnected) return;
+          detailSlot.replaceChildren(wordDetailBody(entry));
+        });
+      card.appendChild(
+        el('div', { class: 'u-stack' }, [
+          detailSlot,
+          el('div', {
+            class: 'u-subtle u-center',
+            text: '오늘 세션에서 복습을 마친 단어입니다 — 다시 풀려면 순서를 섞어 리셋하세요.',
+          }),
+          el('div', { class: 'u-row srs-card__actions' }, [
+            el('button', {
+              class: 'btn btn--sm btn--ghost',
+              type: 'button',
+              text: '접기 (Space)',
+              onclick: () => {
+                revealed = false;
+                render();
+              },
+            }),
+          ]),
+        ])
+      );
+    }
+
+    card.appendChild(
+      el('div', { class: 'u-row srs-card__actions' }, [makeBookmarkButton(entry)])
+    );
+
+    stage.appendChild(card);
+    stage.appendChild(renderBrowseNeighborBar());
+    renderCounters();
+  }
+
+  /** ← 이전 단어 / 다음 단어 → strip — walks the finished session (click or ←/→). */
+  function renderBrowseNeighborBar() {
+    const ratingBadgeFor = (wordId) => {
+      const rating = ratings[String(wordId)];
+      const meta =
+        rating !== undefined && rating !== null ? srs.RATING_LABELS[rating] || null : null;
+      return meta ? badge(meta.ko, RATING_BADGE_CLASS[meta.tone] || 'badge--outline') : null;
+    };
+
+    const slot = (item, pos) =>
+      item
+        ? {
+            term: item.entry.t || '',
+            sub: item.entry.k || '',
+            badge: ratingBadgeFor(item.entry.i),
+            hint: '클릭해 이동',
+            actionLabel: '상세',
+            onAction: () => showWordDetail(ctx, item.entry.i),
+            onClick: () => browseTo(pos),
+          }
+        : null;
+
+    return createNeighborBar({
+      className: 'srs-neighbor',
+      prevLabel: '이전 단어',
+      nextLabel: '다음 단어',
+      prev: slot(cursor > 0 ? queue[cursor - 1] : null, cursor - 1),
+      next: slot(cursor + 1 < queue.length ? queue[cursor + 1] : null, cursor + 1),
+      prevEmpty: '첫 번째 단어입니다',
+      nextEmpty: '마지막 단어입니다',
+    });
+  }
+
+  /** Walks the completed session to `pos` (clamped, reveal reset). */
+  function browseTo(pos) {
+    const target = Math.min(Math.max(0, pos), Math.max(0, queue.length - 1));
+    if (target === cursor) return;
+    cursor = target;
+    revealed = false;
+    render();
+  }
+
+  /** Enters Completed Browse Mode at the final card (completion screen). */
+  function enterCompletedBrowse() {
+    if (!queue.length) return;
+    sessionCompleted = true;
+    completedBrowse = true;
+    cursor = queue.length - 1;
+    revealed = false;
+    persistSession();
+    render();
+  }
+
+  /**
+   * 🔀 순서 섞어 다시 복습 (리셋) — fresh Fisher-Yates order (retried up to
+   * 5×, swapped once if still identical, so the change is visible) plus a
+   * full session reset: cursor 0, ratings/history/stats cleared, the freshly
+   * shuffled session persisted immediately.
+   */
+  function shuffleReset() {
+    const orderOf = (list) => list.map((item) => String(item.entry.i)).join('|');
+    if (queue.length >= 2) {
+      const before = orderOf(queue);
+      let mixed = queue;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        mixed = shuffle(queue);
+        if (orderOf(mixed) !== before) break;
+      }
+      if (orderOf(mixed) === before) {
+        /* Still identical after 5 tries — swap two positions so the user
+           visibly sees the order truly changed. */
+        mixed = mixed.slice();
+        [mixed[0], mixed[1]] = [mixed[1], mixed[0]];
+      }
+      queue = mixed;
+    }
+    sessionTotal = queue.length;
+    cursor = 0;
+    revealed = false;
+    completedBrowse = false;
+    sessionCompleted = false;
+    history = [];
+    ratings = {};
+    deferredCount = 0;
+    sessionStats = { reviewed: 0, learned: 0, again: 0 };
+    persistSession();
+    ctx.toast('순서를 섞어 복습을 초기화했습니다!', 'success');
+    render();
+  }
+
   /* --- Keyboard ------------------------------------------------------------------- */
   root.tabIndex = -1;
   onKey(root, (event) => {
-    if (!queue.length || cursor >= queue.length) return;
+    if (!queue.length) return;
+
+    /* Completed Browse Mode — ← / → walk the finished cards, Space flips. */
+    if (completedBrowse && reviewMode === null) {
+      if (event.key === 'ArrowLeft') {
+        if (cursor > 0) {
+          event.preventDefault();
+          browseTo(cursor - 1);
+        }
+      } else if (event.key === 'ArrowRight') {
+        if (cursor < queue.length - 1) {
+          event.preventDefault();
+          browseTo(cursor + 1);
+        }
+      } else if (
+        (event.key === ' ' || event.key === 'Enter') &&
+        !(event.target && (event.target.tagName === 'BUTTON' || event.target.tagName === 'A'))
+      ) {
+        event.preventDefault();
+        revealed = !revealed;
+        render();
+      }
+      return;
+    }
+
+    if (cursor >= queue.length) return;
     switch (event.key) {
       case ' ':
       case 'Enter':
@@ -821,5 +1300,7 @@ export async function renderSrs(root, ctx) {
   root.focus({ preventScroll: true });
   renderDayStrip();
   renderReviewBadge();
-  rebuildQueue();
+  /* View entry — resume Today's persisted SRS session when it still matches
+     the fresh pool (mid-session cursor, or Completed Browse Mode). */
+  rebuildQueue({ restore: true });
 }

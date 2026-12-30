@@ -246,9 +246,37 @@ export async function renderDashboard(root, ctx) {
       ataChapter: 'ALL',
     }
   );
+  /* Today's persisted SRS session (STORE.META `srsSessions['ALL|ALL']`) —
+     when it is completed AND still matches today's pool size, Home says
+     완료 cleanly instead of promising fresh cards. */
+  let srsSessionDone = 0;
+  try {
+    const sessionsRaw = await store.getSetting('srsSessions', null);
+    const sessions =
+      sessionsRaw && typeof sessionsRaw === 'object' && !Array.isArray(sessionsRaw)
+        ? sessionsRaw
+        : {};
+    const savedSession = sessions['ALL|ALL'];
+    if (
+      savedSession &&
+      savedSession.date === todayDate &&
+      savedSession.completed === true &&
+      Array.isArray(savedSession.wordIds)
+    ) {
+      const uniqueCount = new Set(savedSession.wordIds.map(String)).size;
+      if (uniqueCount > 0 && uniqueCount === srsPool.activeCount) {
+        srsSessionDone = srsPool.activeCount;
+      }
+    }
+  } catch (_) {
+    /* best-effort — the pool-based subtitle is the fallback */
+  }
+
   let srsMeta = '플래시카드 학습 후 복습';
   let srsHot = false;
-  if (srsPool.totalStudied > 0) {
+  if (srsSessionDone > 0) {
+    srsMeta = `오늘 복습 완료 (${fmt(srsSessionDone)}/${fmt(srsSessionDone)})`;
+  } else if (srsPool.totalStudied > 0) {
     if (srsPool.dueTotal > 0) {
       srsMeta = `복습 대기 ${fmt(srsPool.dueTotal)}개 · 최대 ${fmt(srsPool.activeCount)}개`;
       srsHot = true;
