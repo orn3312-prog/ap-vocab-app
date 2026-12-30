@@ -8,7 +8,7 @@
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
-import { el, fmt, head, dataBanner, badge } from './shared.js';
+import { el, fmt, head, dataBanner, badge, SUBJECT_LABELS } from './shared.js';
 
 export async function renderSettings(root, ctx) {
   root.appendChild(head('설정 · 백업', '테마, 학습 한도, 오프라인 데이터, 백업/복원을 관리합니다.'));
@@ -147,7 +147,7 @@ export async function renderSettings(root, ctx) {
     ])
   );
 
-  /* --- Daily SRS limits -------------------------------------------------------- */
+  /* --- Daily Study Plan (v2) -------------------------------------------------- */
   const newLimit = el('input', {
     class: 'input',
     type: 'number',
@@ -165,37 +165,151 @@ export async function renderSettings(root, ctx) {
     id: 'set-review-limit',
   });
 
+  const planModeSelect = el('select', { class: 'select', id: 'set-plan-mode' }, [
+    el('option', { value: 'shuffle', text: '전체 셔플 (랜덤)' }),
+    el('option', { value: 'section', text: '과목 / ATA 챕터 순서' }),
+  ]);
+  planModeSelect.value = settings.flashcardPlanMode === 'section' ? 'section' : 'shuffle';
+
+  const subjectSelect = el('select', { class: 'select', id: 'set-plan-subject' }, [
+    el('option', { value: 'ALL', text: '전체 과목' }),
+    ...['General', 'Airframe', 'Powerplant'].map((id) =>
+      el('option', { value: id, text: `${SUBJECT_LABELS[id] || id} (${id})` })
+    ),
+  ]);
+  subjectSelect.value = settings.flashcardPlanSubject || 'ALL';
+
+  const taxonomyChapters = loader.getTaxonomy().chapters || [];
+  const ataChapterOptions = taxonomyChapters.length
+    ? taxonomyChapters.map((c) => ({
+        value: c.code,
+        label: `${c.code} ${c.nameKo || c.nameEn || ''}`.trim(),
+      }))
+    : Array.from({ length: 17 }, (_, i) => {
+        const code = `ATA ${String(i * 5).padStart(2, '0')}`;
+        return { value: code, label: code };
+      });
+  const ataSelect = el('select', { class: 'select', id: 'set-plan-ata' }, [
+    el('option', { value: 'ALL', text: '전체 챕터' }),
+    ...ataChapterOptions.map((c) => el('option', { value: c.value, text: c.label })),
+  ]);
+  ataSelect.value = settings.flashcardPlanAta || 'ALL';
+
+  const sectionFields = el('div', { class: 'u-stack plan-section-fields' }, [
+    el('div', { class: 'field' }, [el('label', { for: 'set-plan-subject', text: '과목' }), subjectSelect]),
+    el('div', { class: 'field' }, [el('label', { for: 'set-plan-ata', text: 'ATA 챕터' }), ataSelect]),
+    el('p', {
+      class: 'u-subtle plan-section-hint',
+      text:
+        '선택한 챕터의 남은 단어가 하루 목표보다 적으면 다른 챕터를 섞지 않고 ' +
+        '해당 챕터 분량으로 깔끔하게 오늘 학습을 마칩니다.',
+    }),
+  ]);
+  const syncSectionFields = () => {
+    sectionFields.classList.toggle('u-hidden', planModeSelect.value !== 'section');
+  };
+  planModeSelect.addEventListener('change', syncSectionFields);
+  syncSectionFields();
+
+  /** Quick preset chips (20/30/50/100 …) that fill a number input. */
+  function presetChips(input, values) {
+    const sync = () => {
+      for (const chip of row.querySelectorAll('.preset-chip')) {
+        chip.classList.toggle('is-active', chip.dataset.value === String(input.value));
+      }
+    };
+    const row = el('div', { class: 'preset-chips' }, values.map((value) => {
+      const chip = el('button', {
+        class: 'preset-chip',
+        type: 'button',
+        dataset: { value: String(value) },
+        text: String(value),
+        onclick: () => {
+          input.value = String(value);
+          sync();
+        },
+      });
+      return chip;
+    }));
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    sync();
+    return row;
+  }
+
   root.appendChild(
     el('div', { class: 'card' }, [
       el('div', { class: 'card__head' }, [
-        el('span', { class: 'card__title', text: '학습 한도' }),
-        el('span', { class: 'u-subtle', text: 'SRS 복습 큐에 반영됩니다' }),
+        el('span', { class: 'card__title', text: '일일 학습 플랜 설정' }),
+        el('span', { class: 'u-subtle', text: 'Day별 플래시카드 · SRS 큐에 반영됩니다' }),
       ]),
-      el('div', { class: 'card__body u-row' }, [
-        el('div', { class: 'field u-grow' }, [
-          el('label', { for: 'set-new-limit', text: '하루 신규 단어' }),
+      el('div', { class: 'card__body u-stack' }, [
+        el('div', { class: 'field' }, [
+          el('label', { for: 'set-new-limit', text: '하루 새 단어 (플래시카드 · SRS 신규)' }),
           newLimit,
+          presetChips(newLimit, [20, 30, 50, 100]),
         ]),
-        el('div', { class: 'field u-grow' }, [
-          el('label', { for: 'set-review-limit', text: '하루 복습 카드' }),
+        el('div', { class: 'field' }, [
+          el('label', { for: 'set-review-limit', text: '하루 복습 카드 (SRS 복습 한도)' }),
           reviewLimit,
+          presetChips(reviewLimit, [30, 50, 100, 200]),
         ]),
-        el('button', {
-          class: 'btn btn--primary',
-          type: 'button',
-          text: '저장',
-          onclick: async () => {
-            try {
-              await store.setSettings({
-                dailyNewLimit: Math.max(0, parseInt(newLimit.value, 10) || 0),
-                dailyReviewLimit: Math.max(0, parseInt(reviewLimit.value, 10) || 0),
-              });
-              ctx.toast('학습 한도를 저장했습니다.', 'success');
-            } catch (err) {
-              ctx.toast(`저장 실패: ${err.message}`, 'danger');
-            }
-          },
-        }),
+        el('div', { class: 'field' }, [
+          el('label', { for: 'set-plan-mode', text: '플래시카드 출제 방식' }),
+          planModeSelect,
+        ]),
+        sectionFields,
+        el('div', { class: 'u-row' }, [
+          el('button', {
+            class: 'btn btn--primary',
+            type: 'button',
+            id: 'set-plan-save',
+            text: '저장',
+            onclick: async () => {
+              try {
+                await store.setSettings({
+                  dailyNewLimit: Math.max(0, parseInt(newLimit.value, 10) || 0),
+                  dailyReviewLimit: Math.max(0, parseInt(reviewLimit.value, 10) || 0),
+                  flashcardPlanMode: planModeSelect.value === 'section' ? 'section' : 'shuffle',
+                  flashcardPlanSubject: subjectSelect.value || 'ALL',
+                  flashcardPlanAta: ataSelect.value || 'ALL',
+                });
+                ctx.toast('일일 학습 플랜 설정을 저장했습니다.', 'success');
+              } catch (err) {
+                ctx.toast(`저장 실패: ${err.message}`, 'danger');
+              }
+            },
+          }),
+          el('button', {
+            class: 'btn btn--ghost',
+            type: 'button',
+            id: 'set-plan-regenerate',
+            text: '오늘 플랜 새로 만들기',
+            onclick: async () => {
+              try {
+                const todayDate = store.todayKey();
+                const day = await store.getStudyDayByDate(todayDate);
+                if (!day) {
+                  ctx.toast('아직 오늘 플랜이 없습니다 — 플래시카드를 열면 새로 만들어집니다.', 'info');
+                  return;
+                }
+                const started = (day.viewedWordIds || []).length > 0;
+                if (
+                  started &&
+                  !window.confirm(
+                    '오늘 학습 진행 기록(본 단어·복습 기록)이 삭제되고 새 플랜이 생성됩니다. 계속할까요?'
+                  )
+                ) {
+                  return;
+                }
+                await store.deleteStudyDay(day.dayNumber);
+                ctx.toast('오늘 플랜을 삭제했습니다 — 플래시카드에서 새 플랜이 생성됩니다.', 'success');
+              } catch (err) {
+                ctx.toast(`삭제 실패: ${err.message}`, 'danger');
+              }
+            },
+          }),
+        ]),
       ]),
     ])
   );
@@ -315,7 +429,7 @@ export async function renderSettings(root, ctx) {
       const summary = await store.importBackup(payload, { mode: importMode });
       await store.setSetting('lastBackupAt', new Date().toISOString());
       ctx.toast(
-        `복원 완료 — SRS ${fmt(summary.imported.srs)}건, 북마크 ${fmt(summary.imported.bookmarks)}건, 오답 ${fmt(summary.imported.wrongNotes)}건, 일별 ${fmt(summary.imported.dailyStats)}건`,
+        `복원 완료 — SRS ${fmt(summary.imported.srs)}건, 북마크 ${fmt(summary.imported.bookmarks)}건, 오답 ${fmt(summary.imported.wrongNotes)}건, 일별 ${fmt(summary.imported.dailyStats)}건, 학습 플랜 ${fmt(summary.imported.studyDays)}일`,
         'success',
         5000
       );
@@ -462,6 +576,8 @@ export async function renderSettings(root, ctx) {
               el('dd', { text: fmt(dbInfo.stores.wrongNotes) }),
               el('dt', { text: '일별 기록' }),
               el('dd', { text: fmt(dbInfo.stores.dailyStats) }),
+              el('dt', { text: '학습 일차 (Day)' }),
+              el('dd', { text: fmt(dbInfo.stores.studyDays) }),
               el('dt', { text: '캐시된 청크' }),
               el('dd', { text: fmt(dbInfo.stores.chunks) }),
             ])

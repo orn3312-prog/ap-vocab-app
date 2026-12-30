@@ -5,11 +5,18 @@
    new-card allowance, reveal flow with interval previews, 1–4 rating keys,
    in-session re-queue of "Again" cards, live nav badge refresh and a
    celebratory completion summary.
+
+   Daily Study Plan (v2): every rated card of Today's session is recorded in
+   Today's `studyDay.reviewedWordIds`, a Day selector strip offers past-day
+   review (과거 일차 복기 모드 — union of that day's reviewed + flashcard
+   words, never touching Today's quotas) and tomorrow's reviews stay locked
+   (🔒 내일 복습 잠금) until the day arrives.
    ========================================================================== */
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import * as srs from '../engine/srs.js';
+import * as dailyPlan from '../engine/dailyPlan.js';
 import { consumeRoutePreset } from '../router.js';
 import {
   el,
@@ -82,6 +89,39 @@ export async function renderSrs(root, ctx) {
 
   const settings = await store.getAllSettings().catch(() => store.DEFAULT_SETTINGS);
 
+  /* --- Daily plan context ---------------------------------------------------- */
+  let allStudyDays = [];
+  try {
+    allStudyDays = await store.getAllStudyDays();
+  } catch (_) {
+    allStudyDays = [];
+  }
+  const todayDate = store.todayKey();
+  const planToday = dailyPlan.resolveOrCreateTodayPlan(
+    allStudyDays,
+    loader.getIndexEntries(),
+    srsMap,
+    settings,
+    todayDate
+  );
+  if (planToday.isNew || planToday.needsAutoRefresh) {
+    try {
+      await store.saveStudyDay(planToday.day);
+    } catch (_) {
+      /* storage may be unavailable — the view still works in-memory */
+    }
+  }
+  /** Mutable ref to Today's study-day record (reviewedWordIds grow as rated). */
+  let todayPlanDay = planToday.day;
+  const daysForLock = allStudyDays.filter((day) => day && day.date !== planToday.day.date);
+  daysForLock.push(todayPlanDay);
+  const accessibleDays = dailyPlan.getAccessibleDays(daysForLock, todayDate);
+  const todayDayNumber = planToday.day.dayNumber;
+  const planEntryMap = new Map();
+  for (const entry of loader.getIndexEntries()) planEntryMap.set(entry.i, entry);
+  /** null = Today's session · number = past-day review mode (Day K). */
+  let reviewMode = null;
+
   /* --- Counters + progress --------------------------------------------------- */
   const countersEl = el('div', { class: 'srs-counters' });
   const progressWrap = el('div', { class: 'progress srs-progress' }, [
@@ -131,6 +171,95 @@ export async function renderSrs(root, ctx) {
     onChange: () => rebuildQueue(),
   });
 
+  /* --- Day selector strip (Today + past-day review; tomorrow locked) ---------- */
+  const dayStrip = el('div', {
+    class: 'day-strip u-hidden',
+    role: 'tablist',
+    'aria-label': '학습 일차 선택',
+  });
+  const reviewBadgeSlot = el('div', { class: 'plan-banners u-hidden' });
+
+  function shortDate(date) {
+    return typeof date === 'string' && date.length >= 10
+      ? `${date.slice(5, 7)}/${date.slice(8, 10)}`
+      : date || '';
+  }
+
+  function renderDayStrip() {
+    dayStrip.replaceChildren();
+    if (!accessibleDays.length) return;
+    dayStrip.classList.remove('u-hidden');
+
+    const todayChip = el('button', {
+      class: `day-chip${reviewMode === null ? ' is-active' : ''}`,
+      type: 'button',
+      role: 'tab',
+      'aria-selected': reviewMode === null ? 'true' : 'false',
+      onclick: () => exitReviewMode(),
+    }, [
+      el('span', {
+        class: 'day-chip__label',
+        text: `오늘의 SRS 복습 · Day ${todayDayNumber}`,
+      }),
+      el('span', {
+        class: 'day-chip__meta',
+        text: `${shortDate(todayDate)} · 오늘`,
+      }),
+    ]);
+    dayStrip.appendChild(todayChip);
+
+    for (const day of accessibleDays) {
+      if (day.dayNumber === todayDayNumber) continue;
+      const isActive = reviewMode === day.dayNumber;
+      dayStrip.appendChild(
+        el('button', {
+          class: `day-chip${isActive ? ' is-active' : ''}`,
+          type: 'button',
+          role: 'tab',
+          'aria-selected': isActive ? 'true' : 'false',
+          onclick: () => enterReviewMode(day.dayNumber),
+        }, [
+          el('span', { class: 'day-chip__label', text: `Day ${day.dayNumber}` }),
+          el('span', { class: 'day-chip__meta', text: `${shortDate(day.date)} · 복기` }),
+        ])
+      );
+    }
+
+    /* Strict future-day lock — tomorrow's review cannot be opened. */
+    dayStrip.appendChild(
+      el('span', { class: 'day-chip day-chip--locked', 'aria-disabled': 'true' }, [
+        el('span', { class: 'day-chip__label', text: '🔒 내일 복습 잠금' }),
+        el('span', { class: 'day-chip__meta', text: `Day ${todayDayNumber + 1} · 내일 열림` }),
+      ])
+    );
+  }
+
+  function renderReviewBadge() {
+    reviewBadgeSlot.replaceChildren();
+    if (reviewMode === null) {
+      reviewBadgeSlot.classList.add('u-hidden');
+      return;
+    }
+    reviewBadgeSlot.classList.remove('u-hidden');
+    reviewBadgeSlot.appendChild(
+      el('div', { class: 'banner banner--info plan-banner' }, [
+        el('div', { class: 'u-grow' }, [
+          el('strong', { text: `📖 Day ${reviewMode} 복기 모드` }),
+          el('div', {
+            class: 'u-subtle',
+            text: `오늘(Day ${todayDayNumber})의 신규/복습 한도에 영향을 주지 않습니다.`,
+          }),
+        ]),
+        el('button', {
+          class: 'btn btn--sm',
+          type: 'button',
+          text: `오늘의 SRS 복습 (Day ${todayDayNumber})으로 돌아가기`,
+          onclick: () => exitReviewMode(),
+        }),
+      ])
+    );
+  }
+
   /* --- Queue ------------------------------------------------------------------- */
   let sessionTotal = 0;
 
@@ -159,11 +288,61 @@ export async function renderSrs(root, ctx) {
   /* --- Rendering ------------------------------------------------------------------ */
   const stage = el('div', { class: 'srs-stage' });
 
+  root.appendChild(dayStrip);
+  root.appendChild(reviewBadgeSlot);
   root.appendChild(filterBar.root);
   root.appendChild(countersEl);
   root.appendChild(progressWrap);
   root.appendChild(progressLabel);
   root.appendChild(stage);
+
+  /* --------------------------------------------------------------------------
+     Past-day review mode (과거 일차 복기) — read-only union of that day's
+     words. Ratings still update the real SRS cards, but Today's study-day
+     quotas/progress are never touched in this mode.
+     -------------------------------------------------------------------------- */
+
+  function enterReviewMode(dayNumber) {
+    const day = accessibleDays.find((item) => item.dayNumber === dayNumber);
+    if (!day || day.dayNumber === todayDayNumber) return;
+    reviewMode = dayNumber;
+
+    /* Queue = reviewed + flashcard words of that day, deduped, in order. */
+    const ids = [];
+    const seen = new Set();
+    for (const id of [
+      ...(Array.isArray(day.reviewedWordIds) ? day.reviewedWordIds : []),
+      ...(Array.isArray(day.flashcardWordIds) ? day.flashcardWordIds : []),
+    ]) {
+      const key = String(id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const entry = planEntryMap.get(key);
+      if (entry) ids.push({ entry, card: srsMap.get(key) || null });
+    }
+
+    queue = ids;
+    sessionTotal = queue.length;
+    cursor = 0;
+    revealed = false;
+    sessionStats = { reviewed: 0, learned: 0, again: 0 };
+    history = [];
+    deferredCount = 0;
+
+    filterBar.root.classList.add('u-hidden');
+    renderDayStrip();
+    renderReviewBadge();
+    render();
+  }
+
+  function exitReviewMode() {
+    if (reviewMode === null) return;
+    reviewMode = null;
+    filterBar.root.classList.remove('u-hidden');
+    renderDayStrip();
+    renderReviewBadge();
+    rebuildQueue();
+  }
 
   function render() {
     renderCounters();
@@ -223,7 +402,10 @@ export async function renderSrs(root, ctx) {
       text: '이 단어 보류 (S)',
       onclick: () => deferCurrent(),
     });
-    card.appendChild(el('div', { class: 'u-row srs-card__actions' }, [bookmarkBtn, deferBtn]));
+    /* Past-day review has no "defer" concept — plain forward navigation only. */
+    const actionNodes = [bookmarkBtn];
+    if (reviewMode === null) actionNodes.push(deferBtn);
+    card.appendChild(el('div', { class: 'u-row srs-card__actions' }, actionNodes));
 
     stage.appendChild(card);
     stage.appendChild(renderNeighborBar());
@@ -254,10 +436,10 @@ export async function renderSrs(root, ctx) {
       ? {
           term: nextItem.entry.t || '',
           badge: ataBadge(nextItem.entry.a),
-          hint: '클릭해 보류 후 다음으로',
+          hint: reviewMode === null ? '클릭해 보류 후 다음으로' : '클릭해 다음으로',
           actionLabel: '미리보기',
           onAction: () => showWordDetail(ctx, nextItem.entry.i),
-          onClick: () => deferCurrent(),
+          onClick: () => (reviewMode === null ? deferCurrent() : advanceNext()),
         }
       : null;
 
@@ -278,6 +460,14 @@ export async function renderSrs(root, ctx) {
     deferredCount += 1;
     revealed = false;
     ctx.toast('현재 단어를 큐 뒤로 보냈습니다', 'info');
+    render();
+  }
+
+  /** Plain forward step (used by past-day review, where deferring is off). */
+  function advanceNext() {
+    if (cursor + 1 >= queue.length) return;
+    cursor += 1;
+    revealed = false;
     render();
   }
 
@@ -320,7 +510,13 @@ export async function renderSrs(root, ctx) {
     }
     wrap.appendChild(rateGrid);
     wrap.appendChild(
-      el('div', { class: 'u-subtle u-center', text: '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움 · S 보류' })
+      el('div', {
+        class: 'u-subtle u-center',
+        text:
+          reviewMode === null
+            ? '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움 · S 보류'
+            : '키보드: 1 다시 · 2 어려움 · 3 알맞음 · 4 쉬움',
+      })
     );
     return wrap;
   }
@@ -339,6 +535,31 @@ export async function renderSrs(root, ctx) {
       await store.bumpDailyStats(store.todayKey(), patch);
 
       srsMap.set(entry.i, next);
+
+      /* Today's session — remember the rated word inside Today's study-day
+         record (best-effort; a storage hiccup never blocks the rating). */
+      if (reviewMode === null) {
+        try {
+          if (!todayPlanDay) {
+            const resolved = dailyPlan.resolveOrCreateTodayPlan(
+              allStudyDays,
+              loader.getIndexEntries(),
+              srsMap,
+              settings,
+              todayDate
+            );
+            if (resolved.isNew || resolved.needsAutoRefresh) {
+              await store.saveStudyDay(resolved.day);
+            }
+            todayPlanDay = resolved.day;
+          }
+          if (todayPlanDay) {
+            await store.recordStudyDayReview(todayPlanDay.date, entry.i);
+          }
+        } catch (_) {
+          /* best-effort */
+        }
+      }
       sessionStats.reviewed += 1;
       if (isNew) sessionStats.learned += 1;
       if (rating === srs.RATING.AGAIN) sessionStats.again += 1;
@@ -372,10 +593,15 @@ export async function renderSrs(root, ctx) {
   }
 
   function renderCompletion() {
+    const isReview = reviewMode !== null;
     const summary = el('div', { class: 'card srs-complete' }, [
       el('div', { class: 'card__body u-stack u-center' }, [
         el('div', { class: 'srs-complete__emoji', text: '🎉' }),
-        el('h2', { text: '수고하세요! 오늘 세션을 완료했습니다.' }),
+        el('h2', {
+          text: isReview
+            ? `수고하세요! Day ${reviewMode} 복기를 완료했습니다.`
+            : '수고하세요! 오늘 세션을 완료했습니다.',
+        }),
         el('div', { class: 'u-row u-center' }, [
           badge(`복습 ${fmt(sessionStats.reviewed)}장`, 'badge--accent'),
           badge(`새 단어 ${fmt(sessionStats.learned)}개`, 'badge--amber'),
@@ -383,12 +609,19 @@ export async function renderSrs(root, ctx) {
           deferredCount ? badge(`보류 ${fmt(deferredCount)}장`, 'badge--outline') : null,
         ]),
         el('div', { class: 'u-row u-center' }, [
-          el('button', {
-            class: 'btn btn--primary',
-            type: 'button',
-            text: '새 큐 만들기',
-            onclick: () => rebuildQueue(),
-          }),
+          isReview
+            ? el('button', {
+                class: 'btn btn--primary',
+                type: 'button',
+                text: `오늘의 SRS 복습 (Day ${todayDayNumber})으로 돌아가기`,
+                onclick: () => exitReviewMode(),
+              })
+            : el('button', {
+                class: 'btn btn--primary',
+                type: 'button',
+                text: '새 큐 만들기',
+                onclick: () => rebuildQueue(),
+              }),
           el('button', {
             class: 'btn',
             type: 'button',
@@ -440,6 +673,8 @@ export async function renderSrs(root, ctx) {
       }
       case 's':
       case 'S':
+        /* Deferring is disabled in past-day review mode. */
+        if (reviewMode !== null) return;
         event.preventDefault();
         deferCurrent();
         break;
@@ -449,5 +684,7 @@ export async function renderSrs(root, ctx) {
   });
 
   root.focus({ preventScroll: true });
+  renderDayStrip();
+  renderReviewBadge();
   rebuildQueue();
 }

@@ -1,12 +1,15 @@
 /* ==========================================================================
    A&P Vocab — Dashboard View (#/dashboard)
    ---------------------------------------------------------------------------
-   KPI cards, quick-action launch buttons, per-subject progress and the ATA
-   chapter breakdown. Everything is wired to loader/store, never to stubs.
+   KPI cards, today's Daily Study Plan card (Day N progress + past-day
+   review hand-off + tomorrow's lock), quick-action launch buttons,
+   per-subject progress and the ATA chapter breakdown. Everything is wired
+   to loader/store, never to stubs.
    ========================================================================== */
 
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
+import * as dailyPlan from '../engine/dailyPlan.js';
 import {
   el,
   fmt,
@@ -115,6 +118,117 @@ export async function renderDashboard(root, ctx) {
   );
   root.appendChild(grid);
 
+  /* --- Today's Daily Study Plan card (Day N) -------------------------------- */
+  /* Studied counts need the SRS map — loaded once, shared with the plan
+     resolution and the subject breakdown below. */
+  const srsMap = await store.getAllSrs().catch(() => new Map());
+  const todayDate = store.todayKey();
+  let planDays = [];
+  try {
+    planDays = await store.getAllStudyDays();
+  } catch (_) {
+    planDays = [];
+  }
+  const planSettings = await store.getAllSettings().catch(() => store.DEFAULT_SETTINGS);
+  const planResult = dailyPlan.resolveOrCreateTodayPlan(
+    planDays,
+    loader.getIndexEntries(),
+    srsMap,
+    planSettings,
+    todayDate
+  );
+  if (planResult.isNew || planResult.needsAutoRefresh) {
+    try {
+      await store.saveStudyDay(planResult.day);
+    } catch (_) {
+      /* storage may be unavailable — the card still renders in-memory */
+    }
+  }
+  /* Merge the freshly resolved today-record back into the list for the strip. */
+  const planList = planDays.filter((day) => day && day.date !== planResult.day.date);
+  planList.push(planResult.day);
+  const accessiblePlanDays = dailyPlan.getAccessibleDays(planList, todayDate);
+  const todayPlan = planResult.day;
+  const todayPlanTotal = (todayPlan.flashcardWordIds || []).length;
+  const todayPlanViewed = (todayPlan.viewedWordIds || []).length;
+  const todayPlanPct =
+    todayPlanTotal > 0 ? Math.round((todayPlanViewed / todayPlanTotal) * 100) : 0;
+  const todayPlanDone = todayPlanTotal > 0 && todayPlanViewed >= todayPlanTotal;
+
+  const planModeLabel =
+    todayPlan.mode === 'section'
+      ? `과목/ATA 순서 · ${todayPlan.ataChapter && todayPlan.ataChapter !== 'ALL' ? todayPlan.ataChapter : (todayPlan.subject && todayPlan.subject !== 'ALL' ? todayPlan.subject : '전체')}`
+      : '랜덤 셔플';
+
+  const planDayChips = el('div', { class: 'day-strip' });
+  for (const day of accessiblePlanDays) {
+    if (day.dayNumber === todayPlan.dayNumber) continue; // today handled by the CTA
+    planDayChips.appendChild(
+      el('button', {
+        class: 'day-chip',
+        type: 'button',
+        title: `Day ${day.dayNumber} (${day.date}) 복기`,
+        onclick: async () => {
+          try {
+            await store.setSetting('pendingFlashcardDay', day.dayNumber);
+          } catch (_) {
+            /* hand-off is best-effort */
+          }
+          go(ctx, 'flashcards');
+        },
+      }, [
+        el('span', { class: 'day-chip__label', text: `Day ${day.dayNumber} 복기` }),
+        el('span', {
+          class: 'day-chip__meta',
+          text: `${(day.date || '').slice(5).replace('-', '/')} · ${(day.viewedWordIds || []).length}/${(day.flashcardWordIds || []).length}`,
+        }),
+      ])
+    );
+  }
+  /* Strict future-day lock. */
+  planDayChips.appendChild(
+    el('span', { class: 'day-chip day-chip--locked', 'aria-disabled': 'true' }, [
+      el('span', { class: 'day-chip__label', text: `🔒 Day ${todayPlan.dayNumber + 1}` }),
+      el('span', { class: 'day-chip__meta', text: '내일' }),
+    ])
+  );
+
+  root.appendChild(
+    el('div', { class: 'card plan-today-card' }, [
+      el('div', { class: 'card__head' }, [
+        el('span', { class: 'card__title', text: `오늘의 학습 플랜 · Day ${todayPlan.dayNumber}` }),
+        el('span', { class: 'badge badge--accent', text: planModeLabel }),
+      ]),
+      el('div', { class: 'card__body u-stack' }, [
+        el('div', { class: 'u-row u-center' }, [
+          el('strong', { text: `플래시카드 ${fmt(todayPlanViewed)} / ${fmt(todayPlanTotal)}` }),
+          todayPlan.shortChapterDone
+            ? badge('짧은 챕터 완료', 'badge--success')
+            : null,
+          todayPlanDone ? badge('완료', 'badge--success') : null,
+        ]),
+        el('div', { class: 'progress' }, [
+          el('div', { class: 'progress__bar', style: `width:${todayPlanPct}%` }),
+        ]),
+        el('div', { class: 'u-row u-center' }, [
+          el('button', {
+            class: 'btn btn--primary',
+            type: 'button',
+            text: todayPlanViewed > 0 ? '오늘 플래시카드 이어하기' : '오늘 플래시카드 시작하기',
+            onclick: () => go(ctx, 'flashcards'),
+          }),
+          el('button', {
+            class: 'btn',
+            type: 'button',
+            text: '오늘 SRS 복습',
+            onclick: () => go(ctx, 'srs'),
+          }),
+        ]),
+        planDayChips,
+      ]),
+    ])
+  );
+
   /* --- Quick actions ------------------------------------------------------- */
   const actions = el('div', { class: 'card' }, [
     el('div', { class: 'card__head' }, [
@@ -182,8 +296,7 @@ export async function renderDashboard(root, ctx) {
   );
 
   /* --- Subject breakdown ---------------------------------------------------- */
-  /* Studied counts need the SRS map — one cheap pass over the index. */
-  const srsMap = await store.getAllSrs().catch(() => new Map());
+  /* Studied counts need the SRS map (loaded above) — one cheap pass over the index. */
   const studiedBySubject = {};
   for (const entry of loader.getIndexEntries()) {
     if (!srsMap.has(entry.i)) continue;

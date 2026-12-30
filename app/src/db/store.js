@@ -1,7 +1,7 @@
 /* ==========================================================================
    A&P Vocab — IndexedDB Store
    ---------------------------------------------------------------------------
-   Database: `ap_vocab_db` (version 1)
+   Database: `ap_vocab_db` (version 2)
 
    Object stores
      srs          keyPath wordId   { wordId, easeFactor, interval, repetitions,
@@ -13,14 +13,19 @@
                                      quizCorrect, quizTotal }
      meta         keyPath key      { key, value }   (theme, limits, cachedDataVersion…)
      chunks       keyPath chunkId  { chunkId, sha256, fetchedAt, data }
+     studyDays    keyPath dayNumber (v2) { dayNumber, date, mode, subject,
+                                     ataChapter, targetCount, flashcardWordIds,
+                                     totalEligible, shortChapterDone, cursor,
+                                     viewedWordIds, reviewedWordIds, completed,
+                                     createdAt, updatedAt }
 
    All id-keyed collections are returned as `Map`s so the engines can do
    O(1) lookups while scanning 10,000 index entries.
    ========================================================================== */
 
 export const DB_NAME = 'ap_vocab_db';
-export const DB_VERSION = 1;
-export const SCHEMA_VERSION = 1;
+export const DB_VERSION = 2;
+export const SCHEMA_VERSION = 2;
 
 export const STORE = Object.freeze({
   SRS: 'srs',
@@ -29,6 +34,7 @@ export const STORE = Object.freeze({
   DAILY_STATS: 'dailyStats',
   META: 'meta',
   CHUNKS: 'chunks',
+  STUDY_DAYS: 'studyDays',
 });
 
 export const STORE_NAMES = Object.freeze(Object.values(STORE));
@@ -45,6 +51,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'system', // 'system' | 'light' | 'dark'
   dailyNewLimit: 20,
   dailyReviewLimit: 200,
+  /* Daily Study Plan (v2) — flashcard deck generation. */
+  flashcardPlanMode: 'shuffle', // 'shuffle' | 'section'
+  flashcardPlanSubject: 'ALL',
+  flashcardPlanAta: 'ALL',
   autoPlayNext: false,
   shuffleQuiz: true,
   cachedDataVersion: null,
@@ -105,6 +115,11 @@ export function openDatabase() {
       if (oldVersion < 1 || !db.objectStoreNames.contains(STORE.CHUNKS)) {
         const chunks = db.createObjectStore(STORE.CHUNKS, { keyPath: 'chunkId' });
         chunks.createIndex('byFetchedAt', 'fetchedAt', { unique: false });
+      }
+      /* v2 — non-destructive upgrade: add the Daily Study Plan store. */
+      if (oldVersion < 2 || !db.objectStoreNames.contains(STORE.STUDY_DAYS)) {
+        const days = db.createObjectStore(STORE.STUDY_DAYS, { keyPath: 'dayNumber' });
+        days.createIndex('byDate', 'date', { unique: false });
       }
 
       if (typeof tx === 'object' && tx && typeof tx.done === 'function') {
@@ -446,6 +461,104 @@ export async function getStreakDays(now = Date.now()) {
 }
 
 /* --------------------------------------------------------------------------
+   Study days (Daily Study Plan — v2)
+   -------------------------------------------------------------------------- */
+
+/** Normalises a raw study-day record so every stored row has the same shape. */
+export function normalizeStudyDay(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const strArray = (value) =>
+    Array.isArray(value)
+      ? [...new Set(value.filter((v) => v !== null && v !== undefined && v !== '').map(String))]
+      : [];
+  return {
+    dayNumber: Math.max(1, Math.trunc(Number(source.dayNumber)) || 1),
+    date: typeof source.date === 'string' ? source.date : '',
+    mode: source.mode === 'section' ? 'section' : 'shuffle',
+    subject: typeof source.subject === 'string' && source.subject ? source.subject : 'ALL',
+    ataChapter:
+      typeof source.ataChapter === 'string' && source.ataChapter ? source.ataChapter : 'ALL',
+    targetCount: Math.max(1, Math.trunc(Number(source.targetCount)) || 20),
+    flashcardWordIds: strArray(source.flashcardWordIds),
+    totalEligible: Math.max(0, Math.trunc(Number(source.totalEligible)) || 0),
+    shortChapterDone: Boolean(source.shortChapterDone),
+    exhausted: Boolean(source.exhausted),
+    cursor: Math.max(0, Math.trunc(Number(source.cursor)) || 0),
+    viewedWordIds: strArray(source.viewedWordIds),
+    reviewedWordIds: strArray(source.reviewedWordIds),
+    completed: Boolean(source.completed),
+    createdAt:
+      typeof source.createdAt === 'string' ? source.createdAt : new Date().toISOString(),
+    updatedAt:
+      typeof source.updatedAt === 'string' ? source.updatedAt : new Date().toISOString(),
+  };
+}
+
+/** @param {number} dayNumber @returns {Promise<object|null>} */
+export async function getStudyDay(dayNumber) {
+  const key = Number(dayNumber);
+  if (!Number.isFinite(key)) return null;
+  const row = await get(STORE.STUDY_DAYS, key);
+  return row === undefined ? null : row;
+}
+
+/** @param {string} date YYYY-MM-DD @returns {Promise<object|null>} */
+export async function getStudyDayByDate(date) {
+  if (typeof date !== 'string' || !date) return null;
+  const rows = await getAll(STORE.STUDY_DAYS);
+  return (rows || []).find((row) => row && row.date === date) || null;
+}
+
+/** @returns {Promise<Array<object>>} ascending by dayNumber. */
+export async function getAllStudyDays() {
+  const rows = await getAll(STORE.STUDY_DAYS);
+  return (rows || [])
+    .filter((row) => row && row.dayNumber !== undefined && row.dayNumber !== null)
+    .sort((a, b) => (Number(a.dayNumber) || 0) - (Number(b.dayNumber) || 0));
+}
+
+/** @returns {Promise<object>} the normalised record that was stored. */
+export async function saveStudyDay(record) {
+  if (!record || record.dayNumber === undefined || record.dayNumber === null) {
+    throw new Error('saveStudyDay: dayNumber가 필요합니다.');
+  }
+  const next = normalizeStudyDay(record);
+  await put(STORE.STUDY_DAYS, next);
+  return next;
+}
+
+export async function deleteStudyDay(dayNumber) {
+  const key = Number(dayNumber);
+  if (!Number.isFinite(key)) return;
+  return remove(STORE.STUDY_DAYS, key);
+}
+
+/**
+ * Appends `wordId` uniquely to the given date's `reviewedWordIds`.
+ * Returns null (and writes nothing) when no study day exists for `date` —
+ * callers create the day first (see engine/dailyPlan.js).
+ *
+ * @param {string} date YYYY-MM-DD
+ * @param {string} wordId
+ * @returns {Promise<object|null>} the updated record, or null
+ */
+export async function recordStudyDayReview(date, wordId) {
+  if (typeof date !== 'string' || !date) throw new Error('recordStudyDayReview: date가 필요합니다.');
+  if (!wordId) throw new Error('recordStudyDayReview: wordId가 필요합니다.');
+  const existing = await getStudyDayByDate(date);
+  if (!existing) return null;
+  const ids = Array.isArray(existing.reviewedWordIds) ? existing.reviewedWordIds.map(String) : [];
+  if (ids.includes(String(wordId))) return existing;
+  const next = {
+    ...existing,
+    reviewedWordIds: [...ids, String(wordId)],
+    updatedAt: new Date().toISOString(),
+  };
+  await put(STORE.STUDY_DAYS, next);
+  return next;
+}
+
+/* --------------------------------------------------------------------------
    Settings (meta store)
    -------------------------------------------------------------------------- */
 
@@ -588,7 +701,7 @@ function asRecordCollection(value) {
     const out = {};
     for (const item of value) {
       if (isPlainObject(item)) {
-        const key = item.wordId ?? item.date ?? item.key ?? item.chunkId;
+        const key = item.wordId ?? item.date ?? item.key ?? item.chunkId ?? item.dayNumber;
         if (key !== undefined && key !== null) out[String(key)] = item;
       }
     }
@@ -601,14 +714,15 @@ function asRecordCollection(value) {
 /**
  * Serialises every user-owned store into a portable JSON document.
  * @returns {Promise<object>} { schemaVersion, exportedAt, app, srs, bookmarks,
- *   wrongNotes, dailyStats, settings }
+ *   wrongNotes, dailyStats, studyDays, settings }
  */
 export async function exportBackup() {
-  const [srs, bookmarks, wrongNotes, dailyStats, settings] = await Promise.all([
+  const [srs, bookmarks, wrongNotes, dailyStats, studyDays, settings] = await Promise.all([
     getAll(STORE.SRS),
     getAll(STORE.BOOKMARKS),
     getAll(STORE.WRONG_NOTES),
     getAll(STORE.DAILY_STATS),
+    getAll(STORE.STUDY_DAYS),
     getAllSettings(),
   ]);
 
@@ -621,11 +735,13 @@ export async function exportBackup() {
       bookmarks: bookmarks.length,
       wrongNotes: wrongNotes.length,
       dailyStats: dailyStats.length,
+      studyDays: studyDays.length,
     },
     srs: srs.reduce((acc, r) => ((acc[r.wordId] = r), acc), {}),
     bookmarks: bookmarks.reduce((acc, r) => ((acc[r.wordId] = r), acc), {}),
     wrongNotes: wrongNotes.reduce((acc, r) => ((acc[r.wordId] = r), acc), {}),
     dailyStats: dailyStats.reduce((acc, r) => ((acc[r.date] = r), acc), {}),
+    studyDays: studyDays.reduce((acc, r) => ((acc[String(r.dayNumber)] = r), acc), {}),
     settings: settings || {},
   };
 }
@@ -656,6 +772,17 @@ export function validateBackup(payload) {
     collections[name] = normalised;
   }
 
+  /* studyDays exists from schemaVersion 2 on; legacy v1 documents simply
+     do not carry it (treated as an empty plan history). */
+  let studyDays = {};
+  if (payload.studyDays !== undefined && payload.studyDays !== null) {
+    const normalised = asRecordCollection(payload.studyDays);
+    if (normalised === null) {
+      throw new Error("백업의 'studyDays' 항목 형식이 올바르지 않습니다.");
+    }
+    studyDays = normalised;
+  }
+
   if (payload.settings !== undefined && payload.settings !== null) {
     if (!isPlainObject(payload.settings)) {
       throw new Error("백업의 'settings' 항목 형식이 올바르지 않습니다.");
@@ -669,6 +796,7 @@ export function validateBackup(payload) {
     bookmarks: collections.bookmarks,
     wrongNotes: collections.wrongNotes,
     dailyStats: collections.dailyStats,
+    studyDays,
     settings: isPlainObject(payload.settings) ? payload.settings : {},
   };
 }
@@ -688,8 +816,8 @@ export async function importBackup(payload, options = {}) {
 
   const valid = validateBackup(payload);
 
-  const skipped = { srs: 0, bookmarks: 0, wrongNotes: 0, dailyStats: 0, settings: 0 };
-  const imported = { srs: 0, bookmarks: 0, wrongNotes: 0, dailyStats: 0, settings: 0 };
+  const skipped = { srs: 0, bookmarks: 0, wrongNotes: 0, dailyStats: 0, studyDays: 0, settings: 0 };
+  const imported = { srs: 0, bookmarks: 0, wrongNotes: 0, dailyStats: 0, studyDays: 0, settings: 0 };
 
   if (mode === 'replace') {
     await Promise.all([
@@ -698,6 +826,7 @@ export async function importBackup(payload, options = {}) {
       clear(STORE.WRONG_NOTES),
       clear(STORE.DAILY_STATS),
       clear(STORE.META),
+      clear(STORE.STUDY_DAYS),
     ]);
   }
 
@@ -841,6 +970,47 @@ export async function importBackup(payload, options = {}) {
     imported.dailyStats = dailyRows.length;
   }
 
+  /* --- Study days (replace: full swap · merge: more progressed / newer wins) */
+  const studyRows = [];
+  for (const [key, raw] of Object.entries(valid.studyDays)) {
+    if (!isPlainObject(raw)) {
+      skipped.studyDays++;
+      continue;
+    }
+    const dayNumber = Math.trunc(Number(raw.dayNumber ?? key));
+    if (!Number.isFinite(dayNumber) || dayNumber < 1) {
+      skipped.studyDays++;
+      continue;
+    }
+    studyRows.push(normalizeStudyDay({ ...raw, dayNumber }));
+  }
+  if (studyRows.length) {
+    if (mode === 'merge') {
+      const existing = await getAll(STORE.STUDY_DAYS);
+      const byNumber = new Map((existing || []).map((row) => [Number(row.dayNumber), row]));
+      const progressOf = (row) =>
+        (Array.isArray(row.viewedWordIds) ? row.viewedWordIds.length : 0) +
+        (Array.isArray(row.reviewedWordIds) ? row.reviewedWordIds.length : 0);
+      const winners = studyRows.filter((row) => {
+        const current = byNumber.get(row.dayNumber);
+        if (!current) return true;
+        if (progressOf(row) > progressOf(current)) return true;
+        if (
+          progressOf(row) === progressOf(current) &&
+          String(row.updatedAt || '') > String(current.updatedAt || '')
+        ) {
+          return true;
+        }
+        return false;
+      });
+      await putMany(STORE.STUDY_DAYS, winners);
+      imported.studyDays = winners.length;
+    } else {
+      await putMany(STORE.STUDY_DAYS, studyRows);
+      imported.studyDays = studyRows.length;
+    }
+  }
+
   /* --- Settings --------------------------------------------------------- */
   const settingEntries = Object.entries(valid.settings)
     .filter(([key]) => typeof key === 'string' && key.length > 0)
@@ -859,14 +1029,19 @@ export async function importBackup(payload, options = {}) {
     imported,
     skipped,
     total:
-      imported.srs + imported.bookmarks + imported.wrongNotes + imported.dailyStats + imported.settings,
+      imported.srs +
+      imported.bookmarks +
+      imported.wrongNotes +
+      imported.dailyStats +
+      imported.studyDays +
+      imported.settings,
   };
 }
 
 /** Wipes all user data (keeps the cached vocabulary chunks unless asked). */
 export async function resetAll({ keepChunks = true } = {}) {
   const targets = keepChunks
-    ? [STORE.SRS, STORE.BOOKMARKS, STORE.WRONG_NOTES, STORE.DAILY_STATS, STORE.META]
+    ? [STORE.SRS, STORE.BOOKMARKS, STORE.WRONG_NOTES, STORE.DAILY_STATS, STORE.META, STORE.STUDY_DAYS]
     : STORE_NAMES;
   await Promise.all(targets.map((name) => clear(name)));
   return { cleared: targets };
