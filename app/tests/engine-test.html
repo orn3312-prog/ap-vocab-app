@@ -81,7 +81,7 @@
         <div>
           <h1 class="view__title">엔진 자동 테스트</h1>
           <p class="view__desc">
-            SRS · 검색 · 퀴즈 · IndexedDB 백업/복원을 브라우저에서 직접 검증합니다.
+            SRS · 검색 · 퀴즈 · 일일 학습 플랜 · IndexedDB 백업/복원을 브라우저에서 직접 검증합니다.
             (테스트는 실제 <code>ap_vocab_db</code>를 사용하되 시작 전 스냅샷을 백업해 두고 종료 후 복원합니다.)
           </p>
         </div>
@@ -119,6 +119,7 @@
       import * as srs from '../src/engine/srs.js';
       import { createSearchEngine, SUBJECTS, TYPES, TIERS } from '../src/engine/search.js';
       import * as quiz from '../src/engine/quiz.js';
+      import * as dailyPlan from '../src/engine/dailyPlan.js';
       import * as store from '../src/db/store.js';
 
       /* ======================================================================
@@ -238,7 +239,7 @@
 
         bannerEl.innerHTML = failed
           ? `<div class="banner banner--danger"><strong>${failed}개 테스트 실패</strong> — 아래 표의 FAIL 항목을 확인하세요.</div>`
-          : `<div class="banner banner--success"><strong>모든 테스트 통과 ✅</strong> — SRS · 검색 · 퀴즈 · IndexedDB 백업/복원이 정상 동작합니다.</div>`;
+          : `<div class="banner banner--success"><strong>모든 테스트 통과 ✅</strong> — SRS · 검색 · 퀴즈 · 일일 학습 플랜 · IndexedDB 백업/복원이 정상 동작합니다.</div>`;
 
         window.__TEST_RESULTS__ = {
           total: results.length,
@@ -976,12 +977,322 @@
         });
       }
 
+      /* ======================================================================
+         Daily Study Plan engine (pure, synthetic 60-word index)
+         ====================================================================== */
+
+      async function dailyPlanSuite() {
+        /* Synthetic index: 60 entries — 3 subjects × 3 ATA chapters × 20.
+           Tier varies WITHIN each chapter so section ordering is testable. */
+        const SUBJECTS_T = ['General', 'Airframe', 'Powerplant'];
+        const TIERS_T = ['core', 'standard', 'advanced'];
+        const index = [];
+        for (let i = 0; i < 60; i++) {
+          index.push({
+            i: `w-${String(i).padStart(3, '0')}`,
+            t: `Term ${String(i).padStart(3, '0')}`,
+            s: [SUBJECTS_T[i % 3]],
+            a: `ATA ${String((i % 3) * 5).padStart(2, '0')}`,
+            r: TIERS_T[Math.floor(i / 3) % 3],
+            y: 'noun',
+          });
+        }
+        const byId = new Map(index.map((e) => [e.i, e]));
+        const TIER_RANK = { core: 0, standard: 1, advanced: 2 };
+
+        await test('DailyPlan: PLAN_MODES와 hashSeed 결정론', () => {
+          assertEqual(dailyPlan.PLAN_MODES.SHUFFLE, 'shuffle');
+          assertEqual(dailyPlan.PLAN_MODES.SECTION, 'section');
+          const h1 = dailyPlan.hashSeed('2026-12-30#day-1');
+          const h2 = dailyPlan.hashSeed('2026-12-30#day-1');
+          const h3 = dailyPlan.hashSeed('2026-12-30#day-2');
+          assertEqual(h1, h2, 'same input must hash identically');
+          assert(h1 !== h3, 'different inputs must hash differently');
+          assert(
+            Number.isInteger(h1) && h1 >= 0 && h1 <= 0xffffffff,
+            `hash must be a uint32, got ${h1}`
+          );
+        });
+
+        await test('DailyPlan: collectAssignedIds — 병합/일차 제외', () => {
+          const days = [
+            { dayNumber: 1, flashcardWordIds: ['a', 'b'] },
+            { dayNumber: 2, flashcardWordIds: ['b', 'c'] },
+            null,
+          ];
+          const all = dailyPlan.collectAssignedIds(days);
+          assertEqual([...all].sort().join(','), 'a,b,c');
+          const excluding = dailyPlan.collectAssignedIds(days, { excludeDayNumber: 2 });
+          assertEqual([...excluding].sort().join(','), 'a,b');
+        });
+
+        await test('DailyPlan: 셔플 모드 — 결정론적 시드 · 알파벳순 아님 · 한도', () => {
+          const opts = { date: '2026-12-30', dayNumber: 1, limit: 50 };
+          const deckA = dailyPlan.generateDailyDeck(index, [], new Map(), opts);
+          const deckB = dailyPlan.generateDailyDeck(index, [], new Map(), opts);
+          assertEqual(deckA.wordIds.length, 50);
+          assertEqual(
+            JSON.stringify(deckA.wordIds),
+            JSON.stringify(deckB.wordIds),
+            'same date+day must replay the identical deck'
+          );
+          const terms = deckA.wordIds.map((id) => byId.get(id).t);
+          assert(
+            JSON.stringify(terms) !== JSON.stringify([...terms].sort()),
+            'shuffle deck must not be alphabetical'
+          );
+          assertEqual(deckA.mode, 'shuffle');
+          assertEqual(deckA.targetCount, 50);
+          assertEqual(deckA.shortChapterDone, false);
+          assertEqual(deckA.exhausted, false);
+        });
+
+        await test('DailyPlan: 서로 다른 날짜 → 서로 다른 덱', () => {
+          const d1 = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            date: '2026-12-29',
+            dayNumber: 1,
+            limit: 20,
+          });
+          const d2 = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            date: '2026-12-30',
+            dayNumber: 1,
+            limit: 20,
+          });
+          assert(
+            JSON.stringify(d1.wordIds) !== JSON.stringify(d2.wordIds),
+            'different dates must produce different decks'
+          );
+        });
+
+        await test('DailyPlan: Day 간 단어 중복 없음', () => {
+          const deck1 = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            date: '2026-12-29',
+            dayNumber: 1,
+            limit: 50,
+          });
+          const day1 = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: '2026-12-29',
+            deck: deck1,
+          });
+          const deck2 = dailyPlan.generateDailyDeck(index, [day1], new Map(), {
+            date: '2026-12-30',
+            dayNumber: 2,
+            limit: 50,
+          });
+          const overlap = deck2.wordIds.filter((id) => deck1.wordIds.includes(id));
+          assertEqual(overlap.length, 0, 'Day 2 must never reuse Day 1 words');
+          assertEqual(deck2.wordIds.length, 10, 'only the 10 remaining words fit');
+        });
+
+        await test('DailyPlan: 섹션 모드 — ATA→티어→정렬 순서', () => {
+          const sec = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            date: '2026-12-30',
+            dayNumber: 1,
+            mode: 'section',
+            ataChapter: 'ATA 00',
+            limit: 50,
+          });
+          assertEqual(sec.wordIds.length, 20, 'ATA 00 has exactly 20 words');
+          assert(
+            sec.wordIds.every((id) => byId.get(id).a === 'ATA 00'),
+            'section deck must stay inside the chosen chapter'
+          );
+          for (let k = 1; k < sec.wordIds.length; k++) {
+            const prev = byId.get(sec.wordIds[k - 1]);
+            const cur = byId.get(sec.wordIds[k]);
+            const prevRank = TIER_RANK[prev.r] !== undefined ? TIER_RANK[prev.r] : 1;
+            const curRank = TIER_RANK[cur.r] !== undefined ? TIER_RANK[cur.r] : 1;
+            assert(
+              curRank > prevRank || (curRank === prevRank && prev.t <= cur.t),
+              `section ordering broken at ${sec.wordIds[k - 1]} → ${sec.wordIds[k]}`
+            );
+          }
+        });
+
+        await test('DailyPlan: 짧은 챕터 — shortChapterDone', () => {
+          /* 20 remaining < 50 limit → finish cleanly with just these words. */
+          const short = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            mode: 'section',
+            ataChapter: 'ATA 05',
+            limit: 50,
+          });
+          assertEqual(short.wordIds.length, 20);
+          assertEqual(short.shortChapterDone, true);
+          assertEqual(short.exhausted, false);
+
+          /* Enough words for the limit → no short-chapter flag. */
+          const full = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            mode: 'section',
+            ataChapter: 'ATA 05',
+            limit: 10,
+          });
+          assertEqual(full.wordIds.length, 10);
+          assertEqual(full.shortChapterDone, false);
+          assertEqual(full.totalEligible, 20);
+
+          /* Subject filter behaves the same way. */
+          const subj = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            mode: 'section',
+            subject: 'General',
+            limit: 50,
+          });
+          assertEqual(subj.wordIds.length, 20);
+          assert(
+            subj.wordIds.every((id) => byId.get(id).s.includes('General')),
+            'subject deck must stay inside the subject'
+          );
+          assertEqual(subj.shortChapterDone, true);
+        });
+
+        await test('DailyPlan: exhausted — 빈 챕터', () => {
+          const empty = dailyPlan.generateDailyDeck(index, [], new Map(), {
+            mode: 'section',
+            ataChapter: 'ATA 99',
+            limit: 50,
+          });
+          assertEqual(empty.wordIds.length, 0);
+          assertEqual(empty.exhausted, true);
+          assertEqual(empty.shortChapterDone, false);
+        });
+
+        await test('DailyPlan: 학습된 단어 제외 + 풀이 비면 폴백', () => {
+          const srsMap = new Map();
+          for (const entry of index.slice(0, 20)) {
+            srsMap.set(entry.i, { wordId: entry.i, state: 'review' });
+          }
+          const deck = dailyPlan.generateDailyDeck(index, [], srsMap, { limit: 50 });
+          assertEqual(deck.wordIds.length, 40);
+          assert(
+            deck.wordIds.every((id) => !srsMap.has(id)),
+            'studied words must be excluded while fresh words remain'
+          );
+
+          /* Everything studied → the pool falls back instead of emptying. */
+          const allStudied = new Map();
+          for (const entry of index) {
+            allStudied.set(entry.i, { wordId: entry.i, state: 'review' });
+          }
+          const fallback = dailyPlan.generateDailyDeck(index, [], allStudied, { limit: 50 });
+          assertEqual(fallback.wordIds.length, 50);
+        });
+
+        await test('DailyPlan: getAccessibleDays — 미래 일차 제외', () => {
+          const days = [
+            { dayNumber: 3, date: '2026-12-31' },
+            { dayNumber: 1, date: '2026-12-29' },
+            { dayNumber: 2, date: '2026-12-30' },
+          ];
+          const acc = dailyPlan.getAccessibleDays(days, '2026-12-30');
+          assertEqual(acc.map((d) => d.dayNumber).join(','), '1,2');
+        });
+
+        await test('DailyPlan: isFutureDay 잠금 판정', () => {
+          assertEqual(dailyPlan.isFutureDay(3, 2, '2026-12-31', '2026-12-30'), true);
+          assertEqual(dailyPlan.isFutureDay(2, 2, '2026-12-30', '2026-12-30'), false);
+          assertEqual(dailyPlan.isFutureDay(null, null, '2027-01-01', '2026-12-30'), true);
+          assertEqual(dailyPlan.isFutureDay(null, null, '2026-12-30', '2026-12-30'), false);
+        });
+
+        await test('DailyPlan: createStudyDayRecord 형태', () => {
+          const rec = dailyPlan.createStudyDayRecord({
+            dayNumber: 1,
+            date: '2026-12-29',
+            deck: {
+              wordIds: ['a', 'b'],
+              totalEligible: 100,
+              shortChapterDone: false,
+              exhausted: false,
+              mode: 'shuffle',
+              subject: 'ALL',
+              ataChapter: 'ALL',
+              targetCount: 20,
+            },
+            now: T0,
+          });
+          assertEqual(rec.dayNumber, 1);
+          assertEqual(rec.date, '2026-12-29');
+          assertEqual(rec.flashcardWordIds.join(','), 'a,b');
+          assertEqual(rec.cursor, 0);
+          assertEqual(rec.viewedWordIds.length, 0);
+          assertEqual(rec.reviewedWordIds.length, 0);
+          assertEqual(rec.completed, false);
+          assertEqual(rec.createdAt, new Date(T0).toISOString());
+          assertEqual(rec.updatedAt, rec.createdAt);
+        });
+
+        await test('DailyPlan: resolveOrCreateTodayPlan — 생성/유지/다음날', () => {
+          const settings = {
+            dailyNewLimit: 20,
+            flashcardPlanMode: 'shuffle',
+            flashcardPlanSubject: 'ALL',
+            flashcardPlanAta: 'ALL',
+          };
+          const TODAY = '2026-12-30';
+
+          /* No days yet → Day 1 created for today. */
+          const r1 = dailyPlan.resolveOrCreateTodayPlan([], index, new Map(), settings, TODAY);
+          assert(r1.isNew && !r1.needsAutoRefresh, 'first run must create Day 1');
+          assertEqual(r1.day.dayNumber, 1);
+          assertEqual(r1.day.date, TODAY);
+          assertEqual(r1.day.flashcardWordIds.length, 20);
+
+          /* Untouched today-plan matching settings → kept as-is. */
+          const r2 = dailyPlan.resolveOrCreateTodayPlan([r1.day], index, new Map(), settings, TODAY);
+          assert(!r2.isNew && !r2.needsAutoRefresh, 'matching plan must be reused');
+          assertEqual(r2.day.dayNumber, 1);
+
+          /* Started today-plan + changed settings → started wins, untouched. */
+          const started = { ...r1.day, viewedWordIds: [r1.day.flashcardWordIds[0]] };
+          const r3 = dailyPlan.resolveOrCreateTodayPlan(
+            [started],
+            index,
+            new Map(),
+            { ...settings, dailyNewLimit: 50 },
+            TODAY
+          );
+          assert(!r3.isNew && !r3.needsAutoRefresh, 'started plan must never be rebuilt');
+          assertEqual(r3.day.targetCount, 20);
+          assertEqual(r3.day.viewedWordIds.length, 1);
+
+          /* Unstarted today-plan + changed settings → auto-refresh, same day. */
+          const r4 = dailyPlan.resolveOrCreateTodayPlan(
+            [r1.day],
+            index,
+            new Map(),
+            { ...settings, dailyNewLimit: 50 },
+            TODAY
+          );
+          assert(r4.isNew && r4.needsAutoRefresh, 'unstarted drift must auto-refresh');
+          assertEqual(r4.day.dayNumber, 1, 'auto-refresh keeps the same day number');
+          assertEqual(r4.day.targetCount, 50);
+          assertEqual(r4.day.flashcardWordIds.length, 50);
+
+          /* Yesterday's Day 1 exists → today becomes Day 2, zero overlap. */
+          const yday = { ...r1.day, date: '2026-12-29' };
+          const r5 = dailyPlan.resolveOrCreateTodayPlan([yday], index, new Map(), settings, TODAY);
+          assert(r5.isNew, 'a new day must be created');
+          assertEqual(r5.day.dayNumber, 2);
+          assertEqual(r5.day.date, TODAY);
+          const overlap = r5.day.flashcardWordIds.filter((id) =>
+            yday.flashcardWordIds.includes(id)
+          );
+          assertEqual(overlap.length, 0, 'Day 2 must not overlap Day 1');
+
+          /* A future-dated record never raises today's day number. */
+          const futureDay = { ...r1.day, dayNumber: 5, date: '2026-12-31' };
+          const r6 = dailyPlan.resolveOrCreateTodayPlan([futureDay], index, new Map(), settings, TODAY);
+          assertEqual(r6.day.date, TODAY);
+          assertEqual(r6.day.dayNumber, 1, 'future days must stay locked out of numbering');
+        });
+      }
+
       async function storeSuite() {
         /* Snapshot the real database so destructive tests can be undone. */
         let snapshot = null;
         try {
           snapshot = await store.exportBackup();
-          log(`      snapshot: srs=${snapshot.counts.srs} bookmarks=${snapshot.counts.bookmarks} wrong=${snapshot.counts.wrongNotes} daily=${snapshot.counts.dailyStats}`);
+          log(`      snapshot: srs=${snapshot.counts.srs} bookmarks=${snapshot.counts.bookmarks} wrong=${snapshot.counts.wrongNotes} daily=${snapshot.counts.dailyStats} studyDays=${snapshot.counts.studyDays}`);
         } catch (err) {
           log(`      snapshot failed: ${err.message}`);
         }
@@ -1091,12 +1402,14 @@
 
           await test('Store: exportBackup 구조', async () => {
             const backup = await store.exportBackup();
-            assertEqual(backup.schemaVersion, 1);
+            /* v2: schemaVersion bumped 1 → 2 with the studyDays store. */
+            assertEqual(backup.schemaVersion, 2);
             assertEqual(backup.app, 'ap-vocab');
             assert(typeof backup.exportedAt === 'string');
-            for (const key of ['srs', 'bookmarks', 'wrongNotes', 'dailyStats', 'settings']) {
+            for (const key of ['srs', 'bookmarks', 'wrongNotes', 'dailyStats', 'studyDays', 'settings']) {
               assert(backup[key] && typeof backup[key] === 'object', `backup.${key} missing`);
             }
+            assert(typeof backup.counts.studyDays === 'number', 'counts.studyDays missing');
             assert(backup.srs[TEST_ID], 'exported SRS should contain the test record');
           });
 
@@ -1111,6 +1424,8 @@
               { schemaVersion: 1, srs: 'nope' },
               { schemaVersion: 1, bookmarks: 7 },
               { schemaVersion: 1, settings: [] },
+              { schemaVersion: 2, studyDays: 'nope' },
+              { schemaVersion: 2, studyDays: 42 },
             ];
             for (const payload of bad) {
               let threw = false;
@@ -1222,10 +1537,218 @@
             assert(await store.getSrs('__test_array__'));
           });
 
+          /* --- studyDays (Daily Study Plan — v2) ----------------------------- */
+
+          await test('Store: studyDays CRUD 왕복', async () => {
+            const day = store.normalizeStudyDay({
+              dayNumber: 9001,
+              date: '1999-02-01',
+              mode: 'shuffle',
+              subject: 'ALL',
+              ataChapter: 'ALL',
+              targetCount: 20,
+              flashcardWordIds: ['__sd_a__', '__sd_b__'],
+              cursor: 0,
+              viewedWordIds: [],
+              reviewedWordIds: [],
+            });
+            await store.saveStudyDay(day);
+
+            const loaded = await store.getStudyDay(9001);
+            assertEqual(loaded.dayNumber, 9001);
+            assertEqual(loaded.date, '1999-02-01');
+            assertEqual(loaded.flashcardWordIds.length, 2);
+            assertEqual(loaded.cursor, 0);
+
+            const byDate = await store.getStudyDayByDate('1999-02-01');
+            assert(byDate && byDate.dayNumber === 9001, 'getStudyDayByDate lookup failed');
+
+            /* Cursor resume: update and re-read. */
+            await store.saveStudyDay({
+              ...loaded,
+              cursor: 1,
+              viewedWordIds: ['__sd_a__'],
+              updatedAt: new Date(T0 + 5000).toISOString(),
+            });
+            const resumed = await store.getStudyDay(9001);
+            assertEqual(resumed.cursor, 1);
+            assertEqual(resumed.viewedWordIds.length, 1);
+
+            /* getAllStudyDays is ascending by dayNumber. */
+            const numbers = (await store.getAllStudyDays()).map((d) => Number(d.dayNumber));
+            assertEqual(
+              JSON.stringify(numbers),
+              JSON.stringify([...numbers].sort((a, b) => a - b)),
+              'getAllStudyDays must be sorted ascending'
+            );
+
+            await store.deleteStudyDay(9001);
+            assertEqual(await store.getStudyDay(9001), null);
+            assertEqual(await store.getStudyDayByDate('1999-02-01'), null);
+          });
+
+          await test('Store: recordStudyDayReview — 유일한 추가/레코드 없음', async () => {
+            await store.saveStudyDay(
+              store.normalizeStudyDay({
+                dayNumber: 9002,
+                date: '1999-02-02',
+                flashcardWordIds: ['__sd_x__'],
+              })
+            );
+            const first = await store.recordStudyDayReview('1999-02-02', '__sd_x__');
+            assertEqual(first.reviewedWordIds.length, 1);
+
+            /* Duplicate ratings must not be appended twice. */
+            const dup = await store.recordStudyDayReview('1999-02-02', '__sd_x__');
+            assertEqual(dup.reviewedWordIds.length, 1);
+
+            const second = await store.recordStudyDayReview('1999-02-02', '__sd_y__');
+            assertEqual(second.reviewedWordIds.length, 2);
+            assert(second.reviewedWordIds.includes('__sd_y__'));
+
+            /* Unknown date → null and nothing written. */
+            const missing = await store.recordStudyDayReview('1900-01-01', '__sd_z__');
+            assertEqual(missing, null);
+            assertEqual(await store.getStudyDayByDate('1900-01-01'), null);
+          });
+
+          await test('Store: exportBackup — studyDays 포함', async () => {
+            await store.saveStudyDay(
+              store.normalizeStudyDay({
+                dayNumber: 9003,
+                date: '1999-02-03',
+                flashcardWordIds: ['__sd_p__'],
+                viewedWordIds: ['__sd_p__'],
+              })
+            );
+            const backup = await store.exportBackup();
+            assert(backup.studyDays['9003'], 'studyDays["9003"] missing from export');
+            assertEqual(backup.studyDays['9003'].dayNumber, 9003);
+            assert(backup.counts.studyDays >= 1, 'counts.studyDays should count plan rows');
+          });
+
+          await test('Store: v1 레거시 백업 임포트 (studyDays 없음)', async () => {
+            const legacy = {
+              schemaVersion: 1,
+              exportedAt: new Date(T0).toISOString(),
+              srs: {},
+              bookmarks: {},
+              wrongNotes: {},
+              dailyStats: {},
+              settings: {},
+            };
+
+            /* replace: legacy doc clears the plan history, imports the rest. */
+            const replaced = await store.importBackup(legacy, { mode: 'replace' });
+            assertEqual(replaced.imported.studyDays, 0);
+            assertEqual(await store.count(store.STORE.STUDY_DAYS), 0);
+
+            /* merge: legacy doc leaves existing plan history untouched. */
+            await store.saveStudyDay(
+              store.normalizeStudyDay({
+                dayNumber: 9003,
+                date: '1999-02-03',
+                flashcardWordIds: ['__sd_p__'],
+              })
+            );
+            await store.importBackup(legacy, { mode: 'merge' });
+            assert(await store.getStudyDay(9003), 'merge must preserve existing studyDays');
+          });
+
+          await test('Store: v2 백업 왕복 (export→resetAll→import)', async () => {
+            await store.saveStudyDay(
+              store.normalizeStudyDay({
+                dayNumber: 9003,
+                date: '1999-02-03',
+                flashcardWordIds: ['__sd_p__', '__sd_q__'],
+                viewedWordIds: ['__sd_p__'],
+                reviewedWordIds: ['__sd_q__'],
+                cursor: 1,
+                completed: false,
+              })
+            );
+            const backup = await store.exportBackup();
+            assertEqual(backup.schemaVersion, 2);
+            assert(backup.studyDays['9003'], 'export must carry the study day');
+
+            await store.resetAll({ keepChunks: true });
+            assertEqual(await store.count(store.STORE.STUDY_DAYS), 0);
+
+            const restored = await store.importBackup(backup, { mode: 'replace' });
+            assert(restored.imported.studyDays >= 1, 'studyDays should be re-imported');
+            const day = await store.getStudyDay(9003);
+            assert(day, 'studyDay 9003 must survive the round-trip');
+            assertEqual(day.cursor, 1);
+            assertEqual(day.viewedWordIds.length, 1);
+            assertEqual(day.reviewedWordIds.length, 1);
+          });
+
+          await test('Store: studyDays merge — 더 많이 학습한 쪽/최신 수정 우선', async () => {
+            const base = store.normalizeStudyDay({
+              dayNumber: 9001,
+              date: '1999-02-04',
+              flashcardWordIds: ['__sd_m1__', '__sd_m2__', '__sd_m3__'],
+            });
+            await store.saveStudyDay(base);
+
+            /* More progress wins even when older. */
+            await store.importBackup(
+              {
+                schemaVersion: 2,
+                studyDays: {
+                  '9001': {
+                    ...base,
+                    viewedWordIds: ['__sd_m1__', '__sd_m2__'],
+                    updatedAt: new Date(T0 - 100000).toISOString(),
+                  },
+                },
+              },
+              { mode: 'merge' }
+            );
+            let day = await store.getStudyDay(9001);
+            assertEqual(day.viewedWordIds.length, 2, 'more progressed day must win');
+
+            /* Same progress but newer updatedAt → incoming wins. */
+            const newerTs = new Date(T0 + 100000).toISOString();
+            await store.importBackup(
+              {
+                schemaVersion: 2,
+                studyDays: {
+                  '9001': {
+                    ...base,
+                    viewedWordIds: ['__sd_m1__', '__sd_m2__'],
+                    updatedAt: newerTs,
+                  },
+                },
+              },
+              { mode: 'merge' }
+            );
+            day = await store.getStudyDay(9001);
+            assertEqual(day.updatedAt, newerTs, 'newer equal-progress day must win');
+
+            /* Older than what is stored → existing survives. */
+            await store.importBackup(
+              {
+                schemaVersion: 2,
+                studyDays: {
+                  '9001': {
+                    ...base,
+                    viewedWordIds: [],
+                    updatedAt: new Date(T0 - 200000).toISOString(),
+                  },
+                },
+              },
+              { mode: 'merge' }
+            );
+            day = await store.getStudyDay(9001);
+            assertEqual(day.viewedWordIds.length, 2, 'older day must not overwrite');
+          });
+
           await test('Store: resetAll 후 스냅샷 복원', async () => {
             await store.resetAll({ keepChunks: true });
             assertEqual((await store.count(store.STORE.SRS)), 0);
             assertEqual((await store.count(store.STORE.BOOKMARKS)), 0);
+            assertEqual((await store.count(store.STORE.STUDY_DAYS)), 0);
 
             if (snapshot) {
               const restored = await store.importBackup(snapshot, { mode: 'replace' });
@@ -1234,13 +1757,15 @@
               assertEqual(after.counts.srs, snapshot.counts.srs);
               assertEqual(after.counts.bookmarks, snapshot.counts.bookmarks);
               assertEqual(after.counts.wrongNotes, snapshot.counts.wrongNotes);
+              assertEqual(after.counts.studyDays, snapshot.counts.studyDays);
             }
           });
 
           await test('Store: databaseInfo 집계', async () => {
             const info = await store.databaseInfo();
             assertEqual(info.name, 'ap_vocab_db');
-            assertEqual(info.version, 1);
+            /* v2: DB_VERSION bumped 1 → 2 (studyDays store). */
+            assertEqual(info.version, 2);
             for (const name of store.STORE_NAMES) {
               assert(typeof info.stores[name] === 'number', `store count missing: ${name}`);
             }
@@ -1258,6 +1783,9 @@
             await store.remove(store.STORE.SRS, '__test_array__');
             await store.remove(store.STORE.BOOKMARKS, '__test_array__');
             await store.remove(store.STORE.META, '__test_key__');
+            await store.remove(store.STORE.STUDY_DAYS, 9001);
+            await store.remove(store.STORE.STUDY_DAYS, 9002);
+            await store.remove(store.STORE.STUDY_DAYS, 9003);
             if (snapshot) await store.importBackup(snapshot, { mode: 'replace' });
           } catch (err) {
             log(`      cleanup warning: ${err.message}`);
@@ -1283,6 +1811,7 @@
         await suite('SRS', srsSuite);
         await suite('Search', searchSuite);
         await suite('Quiz', quizSuite);
+        await suite('DailyPlan', dailyPlanSuite);
         await suite('IndexedDB', storeSuite);
 
         const summary = renderSummary();
