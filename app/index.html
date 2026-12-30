@@ -55,7 +55,21 @@
     <div class="app" id="app">
       <!-- ===================== Header ===================== -->
       <header class="app-header">
-        <a class="app-header__brand" href="#/dashboard" aria-label="대시보드">
+        <button
+          class="header-btn app-header__menu"
+          id="btn-menu"
+          type="button"
+          aria-label="메뉴 열기"
+          aria-expanded="false"
+          aria-controls="sidebar-nav"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16" />
+            <path d="M4 12h16" />
+            <path d="M4 17h16" />
+          </svg>
+        </button>
+        <a class="app-header__brand" href="#/dashboard" aria-label="홈">
           <span class="app-header__logo" aria-hidden="true">
             <svg viewBox="0 0 64 64" fill="none">
               <path
@@ -126,15 +140,50 @@
         </div>
       </header>
 
-      <!-- ===================== Sidebar (>=768px) ===================== -->
+      <!-- ===================== Sidebar / mobile drawer ===================== -->
       <nav class="app-sidebar" id="sidebar-nav" aria-label="주요 메뉴">
+        <div class="drawer-header">
+          <div class="drawer-header__titles">
+            <span class="drawer-header__title">A&amp;P Vocab</span>
+            <span class="drawer-header__sub" id="drawer-day-summary">데이터 불러오는 중…</span>
+          </div>
+          <button
+            class="header-btn drawer-header__close"
+            id="btn-drawer-close"
+            type="button"
+            aria-label="메뉴 닫기"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12" />
+              <path d="M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
         <span class="sidebar__section-label">학습</span>
         <!-- nav items injected by src/router.js -->
+        <div class="sidebar__shortcuts">
+          <span class="sidebar__section-label">과목 바로가기</span>
+          <div class="sidebar__shortcut-list">
+            <button class="sidebar__shortcut" type="button" data-subject="General">
+              <span class="sidebar__shortcut-dot" aria-hidden="true"></span>
+              일반 (General)
+            </button>
+            <button class="sidebar__shortcut" type="button" data-subject="Airframe">
+              <span class="sidebar__shortcut-dot sidebar__shortcut-dot--airframe" aria-hidden="true"></span>
+              기체 (Airframe)
+            </button>
+            <button class="sidebar__shortcut" type="button" data-subject="Powerplant">
+              <span class="sidebar__shortcut-dot sidebar__shortcut-dot--powerplant" aria-hidden="true"></span>
+              기관 (Powerplant)
+            </button>
+          </div>
+        </div>
         <div class="sidebar__footer">
           <div id="data-version">데이터 버전: 확인 중…</div>
           <div id="offline-hint">오프라인 다운로드는 설정에서</div>
         </div>
       </nav>
+      <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
 
       <!-- ===================== Main ===================== -->
       <main class="app-main" id="view" role="main" tabindex="-1">
@@ -146,9 +195,6 @@
           </div>
         </div>
       </main>
-
-      <!-- ===================== Bottom nav (<768px) ===================== -->
-      <nav class="app-bottomnav" id="bottom-nav" aria-label="주요 메뉴"></nav>
     </div>
 
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>

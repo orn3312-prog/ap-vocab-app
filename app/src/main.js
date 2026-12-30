@@ -9,6 +9,7 @@
 import * as store from './db/store.js';
 import * as loader from './data/loader.js';
 import * as srs from './engine/srs.js';
+import * as dailyPlan from './engine/dailyPlan.js';
 import { createRouter, ROUTES, DEFAULT_ROUTE } from './router.js';
 import { views } from './views/index.js';
 
@@ -137,6 +138,202 @@ function initNetworkStatus() {
 }
 
 /* --------------------------------------------------------------------------
+    Left slide-out drawer (mobile < 768px — Option A: no bottom tab bar)
+    --------------------------------------------------------------------------
+    The sidebar is the persistent desktop grid column AND the mobile
+    slide-out drawer. Opened by the header ☰ button, an edge swipe or a
+    right-swipe gesture; closed by ✕, backdrop tap, Escape, nav clicks or any
+    route change. Body scroll locks while open.
+    -------------------------------------------------------------------------- */
+
+const DRAWER_SWIPE_IGNORE = '.day-strip, .chips, input, select, textarea, .modal';
+
+function isMobileViewport() {
+  return window.innerWidth < 768;
+}
+
+function fmtKo(n) {
+  return new Intl.NumberFormat('ko-KR').format(Number(n) || 0);
+}
+
+function initDrawer() {
+  const sidebar = document.getElementById('sidebar-nav');
+  const backdrop = document.getElementById('drawer-backdrop');
+  const menuBtn = document.getElementById('btn-menu');
+  const closeBtn = document.getElementById('btn-drawer-close');
+  if (!sidebar) return { open() {}, close() {}, toggle() {}, isOpen: () => false };
+
+  let open = false;
+
+  function syncAria() {
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function openDrawer() {
+    if (open || !isMobileViewport()) return;
+    open = true;
+    sidebar.classList.add('is-open');
+    document.body.classList.add('drawer-open');
+    syncAria();
+    if (backdrop) {
+      backdrop.hidden = false;
+      /* Two frames so the browser paints the un-hidden backdrop first —
+         the opacity transition then fades it in smoothly. */
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => backdrop.classList.add('is-open'))
+      );
+    }
+  }
+
+  function closeDrawer() {
+    if (!open) return;
+    open = false;
+    sidebar.classList.remove('is-open');
+    document.body.classList.remove('drawer-open');
+    syncAria();
+    if (backdrop) {
+      backdrop.classList.remove('is-open');
+      /* Keep the node in the layout until the fade-out finishes. */
+      setTimeout(() => {
+        if (!open && backdrop) backdrop.hidden = true;
+      }, 260);
+    }
+  }
+
+  function toggleDrawer() {
+    if (open) closeDrawer();
+    else openDrawer();
+  }
+
+  menuBtn?.addEventListener('click', toggleDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+
+  /* Any nav item / subject shortcut inside the drawer closes it. */
+  sidebar.addEventListener('click', (event) => {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('.nav-item, .sidebar__shortcut')
+    ) {
+      closeDrawer();
+    }
+  });
+
+  /* Any hash/route change closes the drawer. */
+  window.addEventListener('hashchange', () => closeDrawer());
+
+  /* Escape closes the drawer. */
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && open) closeDrawer();
+  });
+
+  /* Resizing back to desktop always collapses the drawer. */
+  window.addEventListener('resize', () => {
+    if (!isMobileViewport() && open) closeDrawer();
+  });
+
+  /* --- Touch swipe gestures (mobile only) ---------------------------------
+     Open : swipe right (→) starting in the left/inner zone (12px..half the
+            screen — the 0–12px strip belongs to the Android system edge-back
+            gesture, so it is deliberately ignored).
+     Close: swipe left (←) anywhere while the drawer is open.
+     Containers with their own horizontal scrolling are left untouched. */
+  let swipe = null;
+
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!isMobileViewport() || event.touches.length !== 1) {
+        swipe = null;
+        return;
+      }
+      const touch = event.touches[0];
+      const target = event.target;
+      if (target instanceof Element && target.closest(DRAWER_SWIPE_IGNORE)) {
+        swipe = null;
+        return;
+      }
+      swipe = { x: touch.clientX, y: touch.clientY };
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      if (!swipe) return;
+      const start = swipe;
+      swipe = null;
+      if (!isMobileViewport() || !event.changedTouches.length) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+
+      if (open) {
+        /* Close gesture: decisive left swipe. */
+        if (dx < -45 && Math.abs(dx) > Math.abs(dy) * 1.3) closeDrawer();
+        return;
+      }
+      /* Open gesture: right swipe from the left/inner zone. */
+      const inZone =
+        start.x >= 12 && start.x <= Math.max(180, window.innerWidth * 0.5);
+      if (inZone && dx > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        openDrawer();
+      }
+    },
+    { passive: true }
+  );
+
+  return {
+    open: openDrawer,
+    close: closeDrawer,
+    toggle: toggleDrawer,
+    isOpen: () => open,
+  };
+}
+
+/* Compact live day summary for the drawer header ("Day 1 · 18/50" or the
+   total word count). Refreshed after every data load and route change. */
+async function refreshDrawerSummary() {
+  const node = document.getElementById('drawer-day-summary');
+  if (!node) return;
+  const state = loader.getState();
+  if (state.status === loader.STATUS.LOADING || state.status === loader.STATUS.IDLE) {
+    node.textContent = '데이터 불러오는 중…';
+    return;
+  }
+  if (!state.available) {
+    node.textContent = '데이터 없음';
+    return;
+  }
+  try {
+    const [srsMap, settings, days] = await Promise.all([
+      store.getAllSrs(),
+      store.getAllSettings(),
+      store.getAllStudyDays(),
+    ]);
+    const todayDate = store.todayKey();
+    const today = days.find((day) => day && day.date === todayDate);
+    const day =
+      today ||
+      dailyPlan.resolveOrCreateTodayPlan(
+        days,
+        loader.getIndexEntries(),
+        srsMap,
+        settings,
+        todayDate
+      ).day;
+    const total = (day.flashcardWordIds || []).length;
+    const viewed = (day.viewedWordIds || []).length;
+    node.textContent =
+      total > 0 ? `Day ${day.dayNumber} · ${viewed}/${total}` : `${fmtKo(state.totalWords)}단어`;
+  } catch (_) {
+    node.textContent = `${fmtKo(state.totalWords)}단어`;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Service worker
    -------------------------------------------------------------------------- */
 
@@ -171,7 +368,6 @@ async function registerServiceWorker() {
 async function boot() {
   const viewRoot = document.getElementById('view');
   const sidebarNav = document.getElementById('sidebar-nav');
-  const bottomNav = document.getElementById('bottom-nav');
 
   initNetworkStatus();
 
@@ -324,12 +520,28 @@ async function boot() {
   const router = createRouter({
     mount: viewRoot,
     sidebarNav,
-    bottomNav,
     views,
     ctx,
     getBadge: () => srsDueCount,
   });
   ctx.router = router;
+
+  /* Mobile left slide-out drawer (Option A — no bottom tab bar on phones). */
+  const drawer = initDrawer();
+  ctx.drawer = drawer;
+
+  /* Subject shortcuts in the drawer/sidebar deep-link into #/chapters with
+     the subject preset pre-applied (the drawer closes itself on navigation). */
+  for (const btn of sidebarNav?.querySelectorAll('.sidebar__shortcut') || []) {
+    btn.addEventListener('click', () => {
+      const subject = btn.dataset.subject;
+      if (subject) router.navigate('chapters', { preset: { subject } });
+    });
+  }
+
+  /* Keep the drawer's live day summary in sync with data + route changes. */
+  window.addEventListener('hashchange', () => refreshDrawerSummary());
+  loader.subscribe(() => refreshDrawerSummary());
 
   /* Load data, then render (the shell is already interactive). ----------- */
   const dataPromise = loader.loadData();
@@ -345,6 +557,7 @@ async function boot() {
       }
       router.rerender();
       router.refresh();
+      refreshDrawerSummary();
     })
     .catch((err) => {
       console.error('[loader] unexpected failure:', err);
@@ -359,6 +572,7 @@ async function boot() {
     store,
     loader,
     router,
+    drawer,
     routes: ROUTES,
     defaultRoute: DEFAULT_ROUTE,
     toast,
