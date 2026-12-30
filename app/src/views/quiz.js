@@ -5,6 +5,9 @@
    with subject/ATA/tier filters, wrong-notes-only mode, instant feedback with
    a full explanation, wrong-note recording, daily stats and a summary screen
    with "오답만 다시 풀기".
+   v1.14.0: the summary gains a 🏠 홈으로 shortcut and records today's
+   completion in STORE.META (`todayQuizStatus`) so Home can show the 퀴즈
+   step as 완료 — no DB_VERSION / SCHEMA_VERSION bump needed.
    ========================================================================== */
 
 import * as store from '../db/store.js';
@@ -475,10 +478,36 @@ export async function renderQuiz(root, ctx) {
   }
 
   /* ---------------------------------------------------------------- Summary */
+
+  /**
+   * Persists Today's completed quiz session in STORE.META under
+   * `todayQuizStatus` so Home can show the 퀴즈 step as 완료 without any
+   * DB_VERSION / SCHEMA_VERSION bump (meta rides along in JSON backup).
+   * Best-effort — a storage hiccup only means Home misses the badge.
+   * @param {{total:number, correct:number, accuracy:number}} summary
+   */
+  async function persistTodayQuizStatus(summary) {
+    try {
+      await store.setSetting('todayQuizStatus', {
+        date: store.todayKey(),
+        completed: true,
+        total: summary.total,
+        correct: summary.correct,
+        accuracy: summary.accuracy,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (_) {
+      /* best-effort */
+    }
+  }
+
   function renderSummary() {
     stage.replaceChildren();
     const summary = quiz.summarize(session);
     const accuracy = summary.accuracy;
+
+    /* The session ran to its end — record Today's quiz completion for Home. */
+    persistTodayQuizStatus(summary);
 
     const ring = el('div', {
       class: 'quiz-ring',
@@ -531,6 +560,12 @@ export async function renderQuiz(root, ctx) {
           session = null;
           renderSetup();
         },
+      }),
+      el('button', {
+        class: 'btn btn--home',
+        type: 'button',
+        text: '🏠 홈으로',
+        onclick: () => ctx.router.navigate('dashboard'),
       }),
       el('button', {
         class: 'btn btn--ghost',
