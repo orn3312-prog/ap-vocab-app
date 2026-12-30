@@ -88,7 +88,9 @@ export const ROUTES = Object.freeze([
 export const DEFAULT_ROUTE = 'dashboard';
 
 export function getRoute(idOrHash) {
-  const key = String(idOrHash || '').replace(/^#/, '');
+  /* Route lookup uses only the path segment — any `?...` query is ignored
+     here (but PRESERVED by normaliseHash so filters survive in the URL). */
+  const key = String(idOrHash || '').replace(/^#/, '').split('?')[0];
   return (
     ROUTES.find((r) => r.id === key) ||
     ROUTES.find((r) => r.hash === `#/${key}`) ||
@@ -96,9 +98,91 @@ export function getRoute(idOrHash) {
   );
 }
 
+/**
+ * Normalise a raw hash to `#/<routeId>` while PRESERVING any query string
+ * (e.g. `#/search?ata=ATA%2029` stays intact). Unknown routes fall back to
+ * the default route and drop the query.
+ */
 export function normaliseHash(hash) {
-  const raw = String(hash || '').replace(/^#\/?/, '').split('?')[0];
-  return getRoute(raw) ? `#/${raw}` : `#/${DEFAULT_ROUTE}`;
+  const raw = String(hash || '').replace(/^#\/?/, '');
+  const qIndex = raw.indexOf('?');
+  const path = qIndex >= 0 ? raw.slice(0, qIndex) : raw;
+  const query = qIndex >= 0 ? raw.slice(qIndex) : '';
+  return getRoute(path) ? `#/${path}${query}` : `#/${DEFAULT_ROUTE}`;
+}
+
+/* --------------------------------------------------------------------------
+   Preset <-> URL query helpers
+   --------------------------------------------------------------------------
+   Presets can travel through the hash query string so chapter/subject filters
+   survive navigation AND page reloads (`#/search?ata=ATA%2029`,
+   `#/flashcards?ata=ATA%2029&subject=Airframe`, `#/quiz?wrongOnly=1`, ...).
+   -------------------------------------------------------------------------- */
+
+/** Preset keys that round-trip through the URL query (key -> param name). */
+const PRESET_PARAM_KEYS = Object.freeze({
+  ataChapter: 'ata',
+  subject: 'subject',
+  wrongOnly: 'wrongOnly',
+  query: 'query',
+  type: 'type',
+  tier: 'tier',
+  studyStatus: 'studyStatus',
+});
+
+/** Encode a preset/params object into a URL query string (`?ata=ATA%2029`). */
+export function presetToQuery(source) {
+  if (!source) return '';
+  const parts = [];
+  for (const [key, param] of Object.entries(PRESET_PARAM_KEYS)) {
+    const value = source[key];
+    if (value === undefined || value === null || value === '' || value === 'ALL') continue;
+    if (key === 'wrongOnly') {
+      if (value) parts.push(`${param}=1`);
+      continue;
+    }
+    parts.push(`${param}=${encodeURIComponent(String(value))}`);
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/** Decode a URL query string back into preset-style keys (`?ata=...` -> ataChapter). */
+export function queryToPreset(search) {
+  const out = {};
+  const params = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  const ata = params.get('ata');
+  if (ata) out.ataChapter = ata;
+  const subject = params.get('subject');
+  if (subject) out.subject = subject;
+  const wrongOnly = params.get('wrongOnly');
+  if (wrongOnly) out.wrongOnly = wrongOnly !== '0';
+  for (const key of ['query', 'type', 'tier', 'studyStatus']) {
+    const value = params.get(key);
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
+/**
+ * Read (and consume) the preset for `routeId`: the router's shared one-shot
+ * preset store merged with the current hash query params. Falls back to the
+ * legacy `ctx.nextPreset` hand-off when no router is available.
+ *
+ * @param {object} ctx view context
+ * @param {string} routeId
+ * @returns {object|null}
+ */
+export function consumeRoutePreset(ctx, routeId) {
+  const router = ctx && ctx.router;
+  if (router && typeof router.consumePreset === 'function') {
+    return router.consumePreset(routeId);
+  }
+  const legacy =
+    ctx && ctx.nextPreset && ctx.nextPreset.routeId === routeId
+      ? ctx.nextPreset.preset
+      : null;
+  if (ctx) ctx.nextPreset = null;
+  return legacy;
 }
 
 /**
@@ -119,8 +203,13 @@ export function createRouter(options = {}) {
   const getBadge = options.getBadge || null;
 
   let current = null;
+  let currentFullHash = '';
   let started = false;
   let renderToken = 0;
+  /* Shared one-shot preset store: `navigate(id, { preset })` hands a preset
+     to the next render of that route (the old shallow-copy `ctx.nextPreset`
+     bug never survived the copy made in renderRoute). */
+  let pendingPreset = null;
 
   function navItem(route) {
     const a = document.createElement('a');
@@ -221,12 +310,17 @@ export function createRouter(options = {}) {
     if (window.location.hash !== hash) {
       history.replaceState(null, '', hash);
     }
-    renderRoute(hash.replace(/^#\//, ''));
+    currentFullHash = hash;
+    /* Query params are preserved — route lookup strips them (see getRoute). */
+    renderRoute(hash.replace(/^#\//, '').split('?')[0]);
   }
 
   const api = {
     get current() {
       return current;
+    },
+    get currentHash() {
+      return currentFullHash;
     },
     routes: ROUTES,
     start() {
@@ -244,21 +338,81 @@ export function createRouter(options = {}) {
       window.removeEventListener('hashchange', onHashChange);
       started = false;
     },
+    /**
+     * Navigate to a route with an optional one-shot preset and/or URL params.
+     *
+     * @param {string} idOrHash route id (`search`) or hash (`#/search?ata=ATA%2029`)
+     * @param {object} [options]
+     * @param {object} [options.preset] preset for the target view (also encoded
+     *   into the hash query when the keys are URL-friendly, e.g. `ataChapter`)
+     * @param {object} [options.params] explicit query params (overrides preset encoding)
+     * @param {boolean} [options.replace]
+     * @param {boolean} [options.scroll]
+     */
     navigate(idOrHash, options = {}) {
-      const hash = normaliseHash(
-        String(idOrHash).startsWith('#') ? idOrHash : `#/${idOrHash}`
-      );
+      const raw = String(idOrHash || '');
+      const target = raw.startsWith('#') ? raw : `#/${raw}`;
+      const qIndex = target.indexOf('?');
+      const base = qIndex >= 0 ? target.slice(0, qIndex) : target;
+      const inlineQuery = qIndex >= 0 ? target.slice(qIndex + 1) : '';
+      const route = getRoute(base);
+
+      const { preset = null, params = null } = options;
+      const paramSource = params || preset;
+      let query = inlineQuery;
+      if (paramSource) {
+        /* Presets travel both ways: a one-shot in-memory preset for the target
+           view AND clean query params in the hash so filters survive reloads. */
+        query = presetToQuery(paramSource).replace(/^\?/, '');
+        pendingPreset = {
+          routeId: route ? route.id : base.replace(/^#\/?/, ''),
+          preset: params ? queryToPreset(query) : { ...preset },
+        };
+      } else {
+        /* A plain navigation carries no preset — drop any stale one. */
+        pendingPreset = null;
+      }
+
+      const hash = normaliseHash(`${base}${query ? `?${query}` : ''}`);
+      const routeId = hash.replace(/^#\//, '').split('?')[0];
+
       if (window.location.hash === hash) {
-        renderRoute(hash.replace(/^#\//, ''), options);
+        currentFullHash = hash;
+        renderRoute(routeId, options);
         return api;
       }
+      currentFullHash = hash;
       if (options.replace) {
         history.replaceState(null, '', hash);
-        renderRoute(hash.replace(/^#\//, ''), options);
+        renderRoute(routeId, options);
       } else {
         window.location.hash = hash;
       }
       return api;
+    },
+    /**
+     * Return the merged preset for `routeId`: the shared one-shot store (if it
+     * matches, consuming it) overlaid with the current hash query params.
+     * Returns null when nothing is pending and the URL carries no params.
+     *
+     * @param {string} routeId
+     * @returns {object|null}
+     */
+    consumePreset(routeId) {
+      const out = {};
+      if (pendingPreset && pendingPreset.routeId === routeId) {
+        Object.assign(out, pendingPreset.preset);
+        pendingPreset = null;
+      }
+      const hash = window.location.hash || '';
+      const qIndex = hash.indexOf('?');
+      if (qIndex >= 0) {
+        const route = getRoute(hash.replace(/^#\//, '').split('?')[0]);
+        if (route && route.id === routeId) {
+          Object.assign(out, queryToPreset(hash.slice(qIndex + 1)));
+        }
+      }
+      return Object.keys(out).length ? out : null;
     },
     refresh: refreshBadges,
     rerender: () => renderRoute(current || DEFAULT_ROUTE, { scroll: false }),

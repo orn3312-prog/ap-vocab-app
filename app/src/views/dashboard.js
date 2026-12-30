@@ -18,10 +18,14 @@ import {
   SUBJECT_LABELS,
 } from './shared.js';
 
-/** Navigates with an optional preset consumed by the target view once. */
+/**
+ * Navigates with an optional preset consumed by the target view once.
+ * The router stores the preset in its shared store AND encodes URL-friendly
+ * keys (`ataChapter`, `subject`, ...) into the hash query string, so the
+ * filter survives navigation and page reloads.
+ */
 export function go(ctx, routeId, preset = null) {
-  ctx.nextPreset = preset ? { routeId, preset } : null;
-  ctx.router.navigate(routeId);
+  ctx.router.navigate(routeId, preset ? { preset } : {});
 }
 
 export async function renderDashboard(root, ctx) {

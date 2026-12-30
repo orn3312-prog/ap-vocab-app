@@ -10,6 +10,7 @@ import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import * as srs from '../engine/srs.js';
 import { shuffle } from '../engine/quiz.js';
+import { consumeRoutePreset } from '../router.js';
 import {
   el,
   fmt,
@@ -30,8 +31,8 @@ import {
 const PREFETCH_COUNT = 3;
 
 export async function renderFlashcards(root, ctx) {
-  const preset = ctx.nextPreset && ctx.nextPreset.routeId === 'flashcards' ? ctx.nextPreset.preset : null;
-  ctx.nextPreset = null;
+  /* Shared preset store + hash query params (`?ata=ATA%2029&subject=...`). */
+  const preset = consumeRoutePreset(ctx, 'flashcards');
 
   root.appendChild(head('플래시카드', '정/면 카드를 넘기며 단어를 익히세요. Space 키로 뒤집을 수 있습니다.'));
 

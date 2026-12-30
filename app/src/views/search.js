@@ -9,6 +9,7 @@
 import * as store from '../db/store.js';
 import * as loader from '../data/loader.js';
 import { createSearchEngine, SUBJECTS } from '../engine/search.js';
+import { consumeRoutePreset } from '../router.js';
 import {
   el,
   fmt,
@@ -39,8 +40,8 @@ function getEngine() {
 }
 
 export async function renderSearch(root, ctx) {
-  const preset = ctx.nextPreset && ctx.nextPreset.routeId === 'search' ? ctx.nextPreset.preset : null;
-  ctx.nextPreset = null;
+  /* Shared preset store + hash query params (`?ata=ATA%2029&subject=...`). */
+  const preset = consumeRoutePreset(ctx, 'search');
 
   root.appendChild(head('검색 · 사전', '영단어 · 약어 전체표현 · 우리말 뜻 · ATA 코드를 즉시 검색하세요.'));
 
@@ -136,15 +137,92 @@ export async function renderSearch(root, ctx) {
     onChange: async () => {
       const values = filterBar.getValues();
       if (values.studyStatus !== 'ALL') await loadStudyContext();
+      syncChapterHash(values.ataChapter);
       runSearch({ reset: true });
     },
   });
+
+  /* --- Active ATA chapter banner ------------------------------------------- */
+  /* Shown whenever a concrete chapter is filtered (Dashboard link, `?ata=`
+     deep link or the ATA dropdown) with one-click study shortcuts for it. */
+  const chapterBanner = el('div', {
+    class: 'chapter-banner u-hidden',
+    role: 'region',
+    'aria-label': '선택한 ATA 챕터',
+  });
+
+  function chapterInfo(code) {
+    const chapters = loader.getTaxonomy().chapters || [];
+    return chapters.find((c) => c.code === code) || null;
+  }
+
+  /** Mirror the active chapter into the hash query (replaceState — keeps Back clean). */
+  function syncChapterHash(code) {
+    const hash = window.location.hash || '#/search';
+    const base = hash.split('?')[0];
+    const params = new URLSearchParams(
+      hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : ''
+    );
+    if (code && code !== 'ALL') params.set('ata', code);
+    else params.delete('ata');
+    const qs = params.toString();
+    const next = qs ? `${base}?${qs}` : base;
+    if (next !== hash) history.replaceState(null, '', next);
+  }
+
+  function updateChapterBanner() {
+    const code = filterBar.getValues().ataChapter;
+    if (!code || code === 'ALL') {
+      chapterBanner.classList.add('u-hidden');
+      chapterBanner.replaceChildren();
+      return;
+    }
+
+    const chapter = chapterInfo(code);
+    const nameKo = chapter ? chapter.nameKo || '' : '';
+    const nameEn = chapter ? chapter.nameEn || '' : '';
+    const title = nameKo ? `${nameKo}${nameEn ? ` (${nameEn})` : ''}` : nameEn;
+    const count = lastResult ? lastResult.total : null;
+
+    const studyBtn = (emoji, label, routeId) =>
+      el('button', {
+        class: 'btn btn--sm chapter-banner__btn',
+        type: 'button',
+        text: `${emoji} ${label}`,
+        onclick: () => ctx.router.navigate(routeId, { preset: { ataChapter: code } }),
+      });
+
+    chapterBanner.replaceChildren(
+      el('div', { class: 'chapter-banner__info' }, [
+        el('strong', { class: 'chapter-banner__title u-mono', text: code }),
+        title ? el('span', { class: 'chapter-banner__name', text: ` · ${title}` }) : null,
+        count !== null ? badge(`${fmt(count)}단어`, 'badge--accent') : null,
+      ]),
+      el('div', { class: 'chapter-banner__actions' }, [
+        studyBtn('🃏', '이 챕터 플래시카드', 'flashcards'),
+        studyBtn('⏰', '이 챕터 SRS 복습', 'srs'),
+        studyBtn('❓', '이 챕터 퀴즈', 'quiz'),
+        el('button', {
+          class: 'btn btn--sm btn--ghost chapter-banner__btn',
+          type: 'button',
+          text: '전체 챕터 보기',
+          onclick: () => {
+            filterBar.setValues({ ataChapter: 'ALL' });
+            syncChapterHash('ALL');
+            runSearch({ reset: true });
+          },
+        }),
+      ])
+    );
+    chapterBanner.classList.remove('u-hidden');
+  }
 
   const resultsEl = el('div', { class: 'search-results' });
   const moreWrap = el('div', { class: 'u-center search-more' });
 
   root.appendChild(searchWrap);
   root.appendChild(resultInfo);
+  root.appendChild(chapterBanner);
   root.appendChild(chips);
   root.appendChild(filterBar.root);
   root.appendChild(resultsEl);
@@ -174,6 +252,7 @@ export async function renderSearch(root, ctx) {
     offset += result.items.length;
 
     renderResults(result);
+    updateChapterBanner();
   }
 
   function renderResults(result) {
