@@ -12,7 +12,7 @@
    Progress is reported back with { type: 'PRECACHE_PROGRESS', ... }
    ========================================================================== */
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const SHELL_CACHE = `ap-vocab-shell-v${VERSION}`;
 const DATA_CACHE = `ap-vocab-data-v${VERSION}`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, DATA_CACHE]);
@@ -50,7 +50,7 @@ const SHELL_ASSETS = [
 let precacheJob = null;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheShell());
+  event.waitUntil(precacheShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -108,9 +108,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // --- Vocabulary data: cache-first + background revalidate (SWR) --------
+  // --- Vocabulary metadata/index: network-first (offline cache fallback) -
+  // --- Vocabulary chunks: cache-first + background revalidate (SWR) ------
   if (isDataUrl(url)) {
-    event.respondWith(staleWhileRevalidate(request));
+    if (isDataMetadataUrl(url)) {
+      event.respondWith(networkFirstData(request));
+    } else {
+      event.respondWith(staleWhileRevalidate(request));
+    }
     return;
   }
 
@@ -130,6 +135,14 @@ self.addEventListener('fetch', (event) => {
 
 function isDataUrl(url) {
   return url.pathname.includes('/data/');
+}
+
+function isDataMetadataUrl(url) {
+  return (
+    url.pathname.endsWith('/data/manifest.json') ||
+    url.pathname.endsWith('/data/index.json') ||
+    url.pathname.endsWith('/data/taxonomy.json')
+  );
 }
 
 function isShellAsset(url) {
@@ -196,6 +209,25 @@ async function networkFirstNavigation(request) {
       { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
   }
+}
+
+async function networkFirstData(request) {
+  const cache = await caches.open(DATA_CACHE);
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response && response.ok) {
+      await cache.put(request, response.clone());
+      return response;
+    }
+  } catch (_) {
+    /* offline: fall back to cache */
+  }
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  return new Response(JSON.stringify({ error: 'offline' }), {
+    status: 503,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
 }
 
 async function staleWhileRevalidate(request) {
